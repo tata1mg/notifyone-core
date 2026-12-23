@@ -35,7 +35,7 @@ class RestApiClientWrapper(Publisher):
         else:
             publish_result = PublishResult(
                 is_success=False,
-                status=NotificationRequestLogStatus.SUCCESS,
+                status=NotificationRequestLogStatus.FAILED,
                 message=response.data.get("error", {}).get("message")
                 or "Something went wrong",
             )

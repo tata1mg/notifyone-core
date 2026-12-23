@@ -27,6 +27,7 @@ logger = logging.getLogger()
 
 class PushHandler(AbstractHandler):
     _dispatch_notification_config = CONFIG.config["DISPATCH_NOTIFICATION_REQUEST"]
+    _channel = NotificationChannels.PUSH.value
     _channel_config = _dispatch_notification_config["PUSH"]
 
     @classmethod
