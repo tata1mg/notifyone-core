@@ -10,13 +10,19 @@ class DashboardProvidersScreen:
 
     @classmethod
     def _verify_input_configuration(cls, configuration: dict, sample: dict):
-        for key in sample.keys():
-            if key in configuration and isinstance(sample[key], type(configuration[key])):
-                pass
-            else:
-                raise BadRequestException("Config details missing")
-            if isinstance(sample[key], dict):
-                cls._verify_input_configuration(configuration[key], sample[key])
+        invalid = cls._invalid_configuration_keys(configuration, sample)
+        if invalid:
+            raise BadRequestException("Config details missing or invalid: {}".format(", ".join(invalid)))
+
+    @classmethod
+    def _invalid_configuration_keys(cls, configuration: dict, sample: dict, prefix: str = "") -> list:
+        invalid = list()
+        for key, expected in sample.items():
+            if key not in configuration or not isinstance(expected, type(configuration[key])):
+                invalid.append(prefix + key)
+            elif isinstance(expected, dict):
+                invalid += cls._invalid_configuration_keys(configuration[key], expected, prefix + key + ".")
+        return invalid
 
     @classmethod
     async def add_new_provider(cls, data):
