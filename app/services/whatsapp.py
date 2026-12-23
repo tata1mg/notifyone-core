@@ -20,6 +20,7 @@ logger = logging.getLogger()
 
 class WhatsappHandler(AbstractHandler):
     _dispatch_notification_config = CONFIG.config["DISPATCH_NOTIFICATION_REQUEST"]
+    _channel = NotificationChannels.WHATSAPP.value
     _channel_config = _dispatch_notification_config["WHATSAPP"]
 
     @classmethod

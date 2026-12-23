@@ -22,6 +22,7 @@ logger = logging.getLogger()
 
 class SMSHandler(AbstractHandler):
     _dispatch_notification_config = CONFIG.config["DISPATCH_NOTIFICATION_REQUEST"]
+    _channel = NotificationChannels.SMS.value
     _channel_config = _dispatch_notification_config["SMS"]
 
     @classmethod

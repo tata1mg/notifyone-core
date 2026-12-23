@@ -46,5 +46,6 @@ class EventType(Enum):
 
 
 class SyncDispatcher:
-    ENDPOINT = "/notify"
+    # The Handler serves one route per channel, e.g. /sms/notify
+    ENDPOINT = "/{channel}/notify"
     METHOD = "POST"
