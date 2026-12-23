@@ -1,0 +1,31 @@
+app/services/email.py
+  s_5d93b166b91fab::t_3e658924abf2d2 28
+app/constants/constants.py
+  s_5d93b166b91fab::t_3e658924abf2d2 49-50
+app/services/push.py
+  s_5d93b166b91fab::t_3e658924abf2d2 30
+app/services/sms.py
+  s_5d93b166b91fab::t_3e658924abf2d2 25
+app/services/whatsapp.py
+  s_5d93b166b91fab::t_3e658924abf2d2 23
+app/utilities/http/rest.py
+  s_5d93b166b91fab::t_3e658924abf2d2 38
+app/services/abstract_handler.py
+  s_5d93b166b91fab::t_3e658924abf2d2 10-11,38,55,70-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e16dc2e636258321ca5c9e881601734d0386e33c",
+  "prompts": {},
+  "sessions": {
+    "s_5d93b166b91fab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5dfb0891-f1cc-454d-92e0-24a2f18488e3",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Prashant Mishra <prashant.mishra@1mg.com>"
+    }
+  }
+}
