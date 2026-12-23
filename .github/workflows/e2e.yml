@@ -31,3 +31,9 @@ jobs:
           rm -rf notifyone-core
           mv under-test notifyone-core
       - run: ./e2e/run.sh
+      - name: Unit tests with a coverage floor
+        run: >
+          docker run --rm notifyone-e2e-core sh -c
+          "pip install -q coverage==7.3.2 &&
+          python3 -m coverage run --data-file=/tmp/.coverage --source=app -m unittest discover -v -s tests/unit -t . &&
+          python3 -m coverage report --data-file=/tmp/.coverage --fail-under=34"
