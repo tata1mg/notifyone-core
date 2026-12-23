@@ -7,7 +7,8 @@ from app.utilities.http import RestApiClientWrapper
 
 
 class _PriorityBasedDispatcher:
-    def __init__(self, config: Dict[str, Any]) -> None:
+    def __init__(self, config: Dict[str, Any], channel: str) -> None:
+        self.channel = channel
         dispatcher_config = config.get("config")
         sync_dispatcher_config = config.get("sync_dispatcher_config")
         async_dispatcher_config = config.get("async_dispatcher_config")
@@ -34,7 +35,7 @@ class _PriorityBasedDispatcher:
             host = sync_config.pop("HOST")
             self.sync_dispatcher = RestApiClientWrapper(
                 host=host,
-                endpoint=SyncDispatcher.ENDPOINT,
+                endpoint=SyncDispatcher.ENDPOINT.format(channel=self.channel),
                 method=SyncDispatcher.METHOD,
             )
 
@@ -51,6 +52,7 @@ class AbstractHandler:
     Handlers for each channel must extend this class
     """
 
+    _channel = None
     _channel_config = None
     _dispatch_notification_config = None
     _dispatch_notification = None
@@ -65,7 +67,8 @@ class AbstractHandler:
                 "config": cls._dispatch_notification_config,
                 "sync_dispatcher_config": sync_channel_config,
                 "async_dispatcher_config": async_channel_config,
-            }
+            },
+            channel=cls._channel,
         )
 
     @classmethod

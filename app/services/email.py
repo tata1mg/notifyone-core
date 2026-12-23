@@ -25,6 +25,7 @@ project_root = get_project_root_path()
 class EmailHandler(AbstractHandler):
 
     _dispatch_notification_config = CONFIG.config['DISPATCH_NOTIFICATION_REQUEST']
+    _channel = NotificationChannels.EMAIL.value
     _channel_config = _dispatch_notification_config['EMAIL']
     email_template_cache_version = 'email_template_cache_version'
 
