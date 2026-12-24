@@ -66,3 +66,7 @@ target/
 
 .DS_Store
 newrelic.ini
+# Email templates written at runtime
+app/utilities/drivers/templates/db_files/*
+app/utilities/drivers/templates/preview/*
+!app/utilities/drivers/templates/*/.gitkeep
