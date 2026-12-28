@@ -9,7 +9,7 @@ class EmailContentDBModel(BaseModel):
         table = DatabaseTables.EMAIL_CONTENT.value
 
     id = fields.BigIntField(pk=True)
-    event_id = fields.BigIntField(unique=True)
+    event_id = fields.BigIntField(unique=True, null=True)
     subject = fields.TextField()
     content = fields.TextField()
     description = fields.TextField()

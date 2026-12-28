@@ -108,8 +108,7 @@ class ChannelHandlerTest(unittest.IsolatedAsyncioTestCase):
             sender=SimpleNamespace(name="Shop", address="s@example.com")))
         content = SimpleNamespace(id=1, content="<p>Hi {{ name }}</p>", subject="For {{ name }}")
         with returns("app.services.email.AppsRepository.get_app_by_name", app), \
-                returns("app.services.email.EmailContentRepository.get_email_content_from_event_id", content), \
-                patch.object(EmailHandler, "is_content_html", return_value=True):
+                returns("app.services.email.EmailContentRepository.get_email_content_from_event_id", content):
             _, publish, _ = await self.handle(EmailHandler, request(email=["a@example.com"]))
         payload = publish.await_args.kwargs["payload"]
         self.assertEqual((payload["subject"], payload["to"]), ("For Asha", "a@example.com"))

@@ -1,7 +1,6 @@
 import logging
 import json
 import asyncio
-from re import template
 from typing import List, Optional, Dict
 from app.framework.exceptions import BadRequestException
 from app.constants.notification_channels import NotificationChannels
@@ -10,7 +9,6 @@ from app.repositories.email_content import EmailContentRepository
 from app.exceptions import NotFoundException, RequiredParamsException
 from app.caches.notification_core_cache import CacheHelper
 from app.utilities.utils import (
-    current_epoch_in_millis,
     current_utc_timestamp,
    get_event_unique_identifier,
     get_email_content_path,
@@ -84,9 +82,7 @@ class EmailManager(BaseManager):
             if email_template.get("content"):
                 filtered_email_template[
                     "includes"
-                ] = await cls.get_includes_in_template(
-                    email_template["content"], add_template_name=True
-                )
+                ] = await cls.get_includes_in_template(email_template["content"])
 
             if email_template.get("event_id"):
                 generic_data = await GenericDataRepository.get_data_store_entry(
@@ -101,41 +97,13 @@ class EmailManager(BaseManager):
         return filtered_email_template
 
     @classmethod
-    async def get_includes_in_template(
-        cls, template_content: str, add_template_name: Optional[bool] = None
-    ):
+    async def get_includes_in_template(cls, template_content: str):
         includes = []
-        if cls.is_content_html(template_content):
-            return includes
-        for line in template_content.splitlines():
-            striped_line = line.strip()
-            if striped_line.startswith(Email.INCLUDE_START) and striped_line.endswith(
-                Email.INCLUDE_END
-            ):
-                start, end = len(Email.INCLUDE_START), striped_line.index(
-                    Email.INCLUDE_END
-                )
-                unique_identifier = int(striped_line[start:end].strip())
-                name = "{}{}{}".format(
-                    Email.INCLUDE_START, unique_identifier, Email.INCLUDE_END
-                )
-                if add_template_name:
-                    template = (
-                        await EmailContentRepository.get_email_content_from_template_id(
-                            unique_identifier
-                        )
-                    )
-                    if template:
-                        template_name = template.name
-                        name = "{}{}{}".format(unique_identifier, "-", template_name)
-                include_content = {"id": unique_identifier, "name": name}
-                includes.append(include_content)
+        for name in CustomJinjaEnvironment.get_included_names(template_content):
+            template = await EmailContentRepository.get_email_content_from_name(name)
+            if template:
+                includes.append({"id": template.id, "name": name})
         return includes
-
-    @classmethod
-    def is_content_html(cls, content: str):
-        content = content or ""
-        return "<html" in content
 
     @classmethod
     async def update_email_template(cls, id, updated_by, data, **kwargs):
@@ -163,37 +131,21 @@ class EmailManager(BaseManager):
             raise NotFoundException(
                 "Run Preview Again"
             )
-        await cls.update_trigger_limit(
-            NotificationChannels.EMAIL.value, updated_by, **kwargs
-        )
+        template = await EmailContentRepository.get_email_content_from_template_id(id)
+        # An include belongs to no event, so it has no trigger limit or sample data to save.
+        if template.event_id:
+            await cls.update_trigger_limit(
+                NotificationChannels.EMAIL.value, updated_by, **kwargs
+            )
         to_update["updated"] = current_utc_timestamp()
         await EmailContentRepository.update_email_content(
             template_id=id, to_update=to_update
         )
-        event_id = kwargs["payload"].get("event_id")
-        await GenericDataStoreManager.update_or_insert_data_store_entry(
-            event_id, data, updated_by
-        )
-        await cls.update_template_db_files(template_ids_affected)
-        await EmailHandler.handle_email_template_update(
-            latest_template_version=current_epoch_in_millis()
-        )
+        if template.event_id:
+            await GenericDataStoreManager.update_or_insert_data_store_entry(
+                kwargs["payload"].get("event_id"), data, updated_by
+            )
         return {"message": "email template updated successfully"}
-
-    @classmethod
-    async def update_template_db_files(cls, template_ids: List):
-        templates_details = (
-            await EmailContentRepository.get_email_content_from_template_ids(
-                template_ids
-            )
-        )
-        for template_details in templates_details:
-            template_detail = template_details
-            event_id = template_detail.event_id
-            event_data = await GenericDataStoreManager.get_event_body(event_id)
-            await EmailHandler.get_email_body_from_template_content(
-                template_detail, event_data
-            )
 
     @classmethod
     async def get_email_template_previews(
@@ -220,38 +172,37 @@ class EmailManager(BaseManager):
                 "Template doesn't exist"
             )
         template_ids_affected = set()
-        all_non_event_template_details = await EmailHandler.get_all_email_content_map()
         if template_details.event_id:
             template_ids_affected.add(template_details.id)
             template_details.content = content
             template_details.subject = subject
             template, subject = await cls.get_template_content(
                 template_details,
-                all_non_event_template_details,
-                "preview",
+                await EmailHandler.get_includes(content),
                 send_email_to,
                 data,
             )
             final_result = {"previews": {"content": template, "subject": subject}}
         else:
             result = []
-            all_non_event_template_details[int(template_id)] = content
-            all_events = await EmailHandler.get_all_dependent_events(template_id)
+            # The edited include replaces its saved content.
+            includes = await EmailHandler.get_all_includes()
+            includes[template_details.name] = content
+            all_events = await EmailHandler.get_all_dependent_events(template_details.name)
             if not all_events:
                 raise NotFoundException(
                     "No email found"
                 )
-            for template_id in all_events:
+            for event_template_id in all_events:
                 template_details = (
                     await EmailContentRepository.get_email_content_from_template_id(
-                        template_id
+                        event_template_id
                     )
                 )
                 template_ids_affected.add(template_details.id)
                 template, subject = await cls.get_template_content(
                     template_details,
-                    all_non_event_template_details,
-                    "preview",
+                    includes,
                     data=data,
                 )
                 # yet to implement this part for send emails
@@ -266,8 +217,7 @@ class EmailManager(BaseManager):
     async def get_template_content(
         cls,
         template_details: EmailContentModel,
-        email_content_map: Dict,
-        request_type: str,
+        includes: Dict,
         send_email_to: Optional[str] = None,
         data: Optional[Dict] = None,
     ):
@@ -278,15 +228,12 @@ class EmailManager(BaseManager):
             raise NotFoundException(
                 "Event data is not prepared"
             )
-        template = await EmailHandler.get_email_content(
-            template_details, email_content_map, data, request_type, send_email_to
-        )
-        subject = template_details.subject or Email.SUBJECT
-        subject = CustomJinjaEnvironment.render_text(subject, data)
-        if send_email_to:
-            pass
-            # data = dict()
-            # await EmailHandler.publish(data, send_email_to, subject, template)
+        try:
+            template = await EmailHandler.render(template_details.content, data, includes)
+            subject = template_details.subject or Email.SUBJECT
+            subject = CustomJinjaEnvironment.render_text(subject, data)
+        except Exception as error:
+            raise BadRequestException(CustomJinjaEnvironment.describe_error(error))
         return template, subject
 
     @classmethod

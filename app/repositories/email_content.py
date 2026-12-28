@@ -52,6 +52,15 @@ class EmailContentRepository:
         return None
 
     @classmethod
+    async def get_email_content_from_name(cls, name: str) -> EmailContentModel:
+        email_contents = await ORMWrapper.get_by_filters(
+            EmailContentDBModel, filters={"name": name, "event_id": None}
+        )
+        if email_contents:
+            return EmailContentModel(await email_contents[0].to_dict())
+        return None
+
+    @classmethod
     async def get_all_non_event_email_content(cls) -> [EmailContentModel]:
         filters = {"event_id": None}
         email_contents = await ORMWrapper.get_by_filters(
@@ -112,14 +121,10 @@ class EmailContentRepository:
         return email_templates
 
     @classmethod
-    async def search_emails(cls, size, **search_dict):
-        where_key = {
-            key: ("ilike", "%{}%".format(val))
-            for key, val in search_dict.items()
-            if val
-        }
+    async def search_emails(cls, size, content):
+        """Templates whose content mentions the given text."""
         email_contents = await ORMWrapper.get_by_filters(
-            EmailContentDBModel, filters=where_key, limit=size
+            EmailContentDBModel, filters={"content__icontains": content}, limit=size
         )
         return [
             EmailContentModel(await email_content.to_dict())

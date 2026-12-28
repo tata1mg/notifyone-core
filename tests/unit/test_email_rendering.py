@@ -1,30 +1,73 @@
-"""Stored email templates render with no templates shipped with the code."""
-import os
+"""Email bodies render from stored content: MJML or HTML, with Jinja and named includes."""
 import unittest
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
-from jinja2 import DictLoader
-
+from app.manager.email_manager import EmailManager
 from app.services.email import EmailHandler
 from app.utilities.drivers import CustomJinjaEnvironment
+
+MJML = "<mjml><mj-body><mj-section><mj-column>%s</mj-column></mj-section></mj-body></mjml>"
+
+
+def template(id, name, content, event_id=None):
+    return SimpleNamespace(id=id, name=name, content=content, event_id=event_id)
 
 
 class EmailRenderingTest(unittest.IsolatedAsyncioTestCase):
 
-    async def test_jade_content_renders_for_send_and_preview(self):
+    async def asyncSetUp(self):
         await CustomJinjaEnvironment.set_jinja_env()
-        # Held in memory: coverage cannot report on a template file that a test wrote and removed.
-        written = {}
 
-        async def write(path, content):
-            written[os.path.relpath(path, EmailHandler.get_templates_path())] = content
+    async def test_mjml_is_compiled_after_jinja(self):
+        content = MJML % "{% for item in items %}<mj-text>{{ item }}</mj-text>{% endfor %}"
+        html = await EmailHandler.render(content, {"items": ["Tea", "Salt & <Pepper>"]}, {})
+        self.assertTrue(html.lstrip().lower().startswith("<!doctype html>"))
+        self.assertIn("Tea", html)
+        self.assertIn("Salt &amp; &lt;Pepper&gt;", html)
+        self.assertNotIn("<mj-", html)
 
-        with patch("app.services.email.write_file_async", write), \
-                patch.object(CustomJinjaEnvironment.jinja_environment, "loader", DictLoader(written)), \
-                patch("app.services.email.utils.delete_file"):
-            for request_type in (None, "preview"):
-                with self.subTest(request_type=request_type):
-                    html = await EmailHandler.get_html_from_content(
-                        "p Hello #{name}", {}, {"name": "Asha"}, 999001, request_type, "test")
-                    self.assertIn("Hello Asha", html)
-        self.assertEqual(sorted(written), ["db_files/999001.jade", "preview/test-999001.jade"])
+    async def test_html_values_are_not_escaped(self):
+        html = await EmailHandler.render("<html><body>{{ block }}</body></html>", {"block": "<b>x</b>"}, {})
+        self.assertEqual(html, "<html><body><b>x</b></body></html>")
+
+    async def test_includes_by_name_nested(self):
+        includes = {"footer": '<mj-text>Bye {{ name }}</mj-text>{% include "legal" %}',
+                    "legal": "<mj-text>Terms</mj-text>"}
+        html = await EmailHandler.render(MJML % '{% include "footer" %}', {"name": "Asha"}, includes)
+        self.assertIn("Bye Asha", html)
+        self.assertIn("Terms", html)
+
+    async def test_errors_are_described(self):
+        cases = [('{% include "nope" %}', {}, 'no include named "nope"'),
+                 ('{% include "a" %}', {"a": '{% include "a" %}'}, "includes itself"),
+                 ("<html>\n{% if %}</html>", {}, "Line 2"),
+                 ("<html>{{ ''.__class__.__mro__ }}</html>", {}, "unsafe"),
+                 ("<mjml><mj-body>", {}, "MjmlError"),
+                 ('<mjml><mj-body><mj-include path="/etc/hosts" /></mj-body></mjml>', {}, "unable to load"),
+                 ("doctype html\nhtml\n  p Hi", {}, "Jade"),
+                 ("div\n  $include_start-4-$include_end", {}, "Jade")]
+        for content, includes, expected in cases:
+            with self.subTest(expected=expected):
+                with self.assertRaises(Exception) as raised:
+                    await EmailHandler.render(content, {"a": 1}, includes)
+                self.assertIn(expected, CustomJinjaEnvironment.describe_error(raised.exception))
+
+    async def test_dependent_events_follow_nested_includes(self):
+        rows = [template(1, "legal", "Terms"),
+                template(2, "footer", '{% include "legal" %}'),
+                template(3, "order_shop", '{% include "footer" %}', event_id=7),
+                template(4, "other_shop", "the word legal, not included", event_id=8)]
+
+        async def search(content, size):
+            return [row for row in rows if content in row.content]
+
+        with patch("app.services.email.EmailContentRepository.search_emails", search):
+            self.assertEqual(await EmailHandler.get_all_dependent_events("legal"), [3])
+
+    async def test_includes_listed_for_a_template(self):
+        find = AsyncMock(side_effect=lambda name: template(2, name, "x") if name == "footer" else None)
+        with patch("app.manager.email_manager.EmailContentRepository.get_email_content_from_name", find):
+            includes = await EmailManager.get_includes_in_template(
+                '<html>{% include "footer" %}{% include "gone" %}</html>')
+        self.assertEqual(includes, [{"id": 2, "name": "footer"}])
