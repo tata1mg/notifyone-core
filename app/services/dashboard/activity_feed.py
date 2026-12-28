@@ -1,5 +1,4 @@
-from pydantic.main import validate_model
-from torpedo.exceptions import BadRequestException
+from app.framework.exceptions import BadRequestException
 
 from app.constants import NotificationChannels, NotificationRequestLogStatus
 from app.repositories.notification_request_log import NotificationRequestLogRepository

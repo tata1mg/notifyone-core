@@ -43,8 +43,8 @@ class PriorityDispatchTest(unittest.IsolatedAsyncioTestCase):
 
 class SyncPublishTest(unittest.IsolatedAsyncioTestCase):
     async def publish(self, status, data):
-        reply = AsyncMock(return_value=SimpleNamespace(status=status, data=data))
-        with patch("app.utilities.http.rest.BaseHttpRequest.request", reply):
+        reply = AsyncMock(return_value=(status, data))
+        with patch("app.utilities.http.rest.http.request", reply):
             client = RestApiClientWrapper("http://handler:9403", "/sms/notify", "POST")
             result = await client.publish({"to": "99"})
         self.assertEqual(reply.await_args.args, ("POST", "http://handler:9403/sms/notify"))

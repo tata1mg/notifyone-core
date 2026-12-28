@@ -1,6 +1,6 @@
 from typing import Optional, Dict, List
-from torpedo.exceptions import BadRequestException
-from tortoise_wrapper.wrappers import ORMWrapper
+from app.framework.exceptions import BadRequestException
+from app.repositories.orm import ORMWrapper
 from app.exceptions import NotFoundException
 from app.models.notification_core import EmailContentModel
 from app.models.notification_core_db import EmailContentDBModel

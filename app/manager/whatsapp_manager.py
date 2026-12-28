@@ -1,7 +1,7 @@
 import logging
 import json
 from typing import Optional, Dict, List
-from torpedo.exceptions import BadRequestException
+from app.framework.exceptions import BadRequestException
 from app.repositories.whatsapp_content import WhatsappContentRepository
 from app.constants.notification_channels import NotificationChannels
 from app.utilities.utils import current_utc_timestamp

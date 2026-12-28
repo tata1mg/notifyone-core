@@ -10,9 +10,9 @@ from typing import List
 import argparse
 from aerich import Command
 
-from torpedo.common_utils import json_file_to_dict
+from app.framework.settings import load_config
 
-config = json_file_to_dict("./config.json")
+config = load_config()
 
 
 # Arguments parsing

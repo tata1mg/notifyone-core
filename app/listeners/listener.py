@@ -1,5 +1,4 @@
-from torpedo import CONFIG
-from torpedo.constants import ListenerEventTypes
+from app.framework.settings import CONFIG
 
 from app.repositories.content_log import ContentLogRepository
 from app.services import SubscribeNotificationRequest, SubscribeStatusUpdate
@@ -33,15 +32,15 @@ async def initialize_jinja_environment(app, loop):
 
 async def setup_repositories(app, loop):
     ContentLogRepository.init(
-        config=CONFIG.config.get("CONTENT_LOG", {}).get("S3")
+        config=CONFIG.get("CONTENT_LOG", {}).get("S3")
     )
 
 
 listeners = [
-    (subscribe_for_notification_requests, ListenerEventTypes.AFTER_SERVER_START.value),
-    (subscribe_for_status_updates, ListenerEventTypes.AFTER_SERVER_START.value),
-    (setup_notification_channel_handlers, ListenerEventTypes.AFTER_SERVER_START.value),
-    (initialize_jinja_environment, ListenerEventTypes.AFTER_SERVER_START.value),
-    (setup_repositories, ListenerEventTypes.AFTER_SERVER_START.value),
-    (setup_options, ListenerEventTypes.BEFORE_SERVER_START.value),
+    (subscribe_for_notification_requests, "after_server_start"),
+    (subscribe_for_status_updates, "after_server_start"),
+    (setup_notification_channel_handlers, "after_server_start"),
+    (initialize_jinja_environment, "after_server_start"),
+    (setup_repositories, "after_server_start"),
+    (setup_options, "before_server_start"),
 ]

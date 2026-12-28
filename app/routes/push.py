@@ -1,4 +1,6 @@
-from torpedo import Request,send_response
+from sanic.request import Request
+from app.framework.request import json_body
+from app.framework.responses import send_response
 from sanic import Blueprint
 from app.manager.push_notification_manager import PushManager
 from app.exceptions import RequiredParamsException
@@ -8,7 +10,7 @@ push_apis = Blueprint("PushAPIs")
 
 @push_apis.route("/push/template", methods=["PUT"], name="update_push_template")
 async def update_push_template(request: Request):
-    payload = request.custom_json()
+    payload = json_body(request)
     user_email = "temp@ns.com"
     push_template_id = payload.get("id")
     if not push_template_id:
@@ -26,7 +28,7 @@ async def update_push_template(request: Request):
     "/push/template/preview", methods=["POST"], name="preview_push_template"
 )
 async def get_push_template_previews(request: Request):
-    payload = request.custom_json()
+    payload = json_body(request)
     event_id = payload.get("event_id")
     if not event_id:
         raise RequiredParamsException("event_id id is missing in payload")

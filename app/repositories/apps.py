@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 
-from tortoise_wrapper.wrappers import ORMWrapper
+from app.repositories.orm import ORMWrapper
 
 from app.caches import NotificationCoreCache
 from app.exceptions import NotFoundException

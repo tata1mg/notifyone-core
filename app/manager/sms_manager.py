@@ -1,7 +1,7 @@
 import logging
 import json
 from typing import List, Optional, Dict
-from torpedo.exceptions import BadRequestException
+from app.framework.exceptions import BadRequestException
 from app.repositories.event import EventRepository
 from app.repositories.sms_content import SmsContentRepository
 from app.repositories.generic_data_store import GenericDataRepository

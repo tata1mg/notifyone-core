@@ -1,6 +1,6 @@
 from tortoise.exceptions import IntegrityError
-from torpedo.exceptions import NotFoundException, BadRequestException
-from tortoise_wrapper.wrappers import ORMWrapper
+from app.framework.exceptions import NotFoundException, BadRequestException
+from app.repositories.orm import ORMWrapper
 
 from app.constants import NotificationChannels, ProvidersDefaultPriorityStatus
 from app.models.notification_core_db import ProvidersDefaultPriorityDBModel

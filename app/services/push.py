@@ -1,6 +1,6 @@
 import json
 import logging
-from torpedo import CONFIG
+from app.framework.settings import CONFIG
 from app.constants import (
     NotificationChannels,
     NotificationRequestLogStatus,
@@ -19,14 +19,14 @@ from app.utilities import (
 from .abstract_handler import AbstractHandler
 from .logging import NotificationRequestLog
 
-dispatch_notification_config = CONFIG.config["DISPATCH_NOTIFICATION_REQUEST"]
+dispatch_notification_config = CONFIG["DISPATCH_NOTIFICATION_REQUEST"]
 
 
 logger = logging.getLogger()
 
 
 class PushHandler(AbstractHandler):
-    _dispatch_notification_config = CONFIG.config["DISPATCH_NOTIFICATION_REQUEST"]
+    _dispatch_notification_config = CONFIG["DISPATCH_NOTIFICATION_REQUEST"]
     _channel = NotificationChannels.PUSH.value
     _channel_config = _dispatch_notification_config["PUSH"]
 

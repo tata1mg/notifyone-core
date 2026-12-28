@@ -1,4 +1,4 @@
-from torpedo.exceptions import BadRequestException
+from app.framework.exceptions import BadRequestException
 
 from app.constants import NotificationChannels, Providers
 

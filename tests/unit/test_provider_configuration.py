@@ -1,6 +1,6 @@
 import unittest
 
-from torpedo.exceptions import BadRequestException
+from app.framework.exceptions import BadRequestException
 
 from app.constants import Providers
 from app.services.dashboard.providers import DashboardProvidersScreen

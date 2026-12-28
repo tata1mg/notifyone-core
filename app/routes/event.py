@@ -1,7 +1,9 @@
 from sanic import Blueprint
 from sanic_openapi import openapi
-from torpedo import Request, send_response
-from torpedo.exceptions import BadRequestException
+from sanic.request import Request
+from app.framework.request import json_body, query_params
+from app.framework.responses import send_response
+from app.framework.exceptions import BadRequestException
 from app.services import Events
 from app.services.email import EmailHandler
 from app.utilities import current_epoch
@@ -12,7 +14,7 @@ event_blueprint = Blueprint("Events")
 
 @event_blueprint.route("/events/custom", methods=["GET"], name="get_events_custom")
 async def get_events_custom(request: Request):
-    request_params = request.request_params()
+    request_params = query_params(request)
     attributes = request_params.get("attributes") or ""
     attributes = attributes.split(",")
     attributes = [str(attr).strip() for attr in attributes]
@@ -25,7 +27,7 @@ async def get_events_custom(request: Request):
     name="handle_email_template_update",
 )
 async def handle_email_template_update(request: Request):
-    request_payload = request.custom_json()
+    request_payload = json_body(request)
     template_version = request_payload.get("template_version") or current_epoch()
     await EmailHandler.handle_email_template_update(template_version)
     data = {"message": "success"}
@@ -43,14 +45,14 @@ async def handle_email_template_update(request: Request):
     }
 )
 async def create_event(request: Request):
-    data = request.custom_json()
+    data = json_body(request)
     data["user_email"] = "temp@ns.com"
     result = await Events.create_event(data)
     return send_response(result)
 
 @event_blueprint.route("/event/add_action", methods=["PUT"], name="update_event")
 async def update_event(request: Request):
-    data = request.custom_json()
+    data = json_body(request)
     data["user_email"] = "temp@ns.com"
     result = await Events.add_new_action_to_event(data)
     return send_response(result)

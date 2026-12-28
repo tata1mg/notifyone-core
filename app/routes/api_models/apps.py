@@ -1,4 +1,3 @@
-from torpedo.constants import HTTPMethod
 
 from sanic_openapi import openapi
 
@@ -71,7 +70,7 @@ class CreateAppApiModel(BaseApiModel):
 
     _uri = "/apps"
     _name = "create_app"
-    _method: str = HTTPMethod.POST.value
+    _method: str = "POST"
     _summary = "API to create a new app"
     _description = "The API can be used to create new apps in the system"
 

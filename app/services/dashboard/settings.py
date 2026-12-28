@@ -1,4 +1,4 @@
-from torpedo.exceptions import BadRequestException, NotFoundException
+from app.framework.exceptions import BadRequestException, NotFoundException
 
 from app.constants import NotificationChannels, Providers
 from app.repositories.providers_default_priority import ProvidersDefaultPriorityRepository

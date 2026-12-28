@@ -1,6 +1,6 @@
 from typing import Optional, Dict
-from torpedo.exceptions import BadRequestException
-from tortoise_wrapper.wrappers import ORMWrapper
+from app.framework.exceptions import BadRequestException
+from app.repositories.orm import ORMWrapper
 from app.constants.constants import Event
 from app.constants.push import Push
 from app.exceptions import NotFoundException

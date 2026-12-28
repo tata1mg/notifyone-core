@@ -1,6 +1,6 @@
 from queue import Queue
 
-from commonutils.utils import CustomEnum
+from app.constants.custom_enum import CustomEnum
 
 from app.constants import NotificationChannels, NotificationRequestLogStatus
 from app.repositories.notification_request_log import NotificationRequestLogRepository

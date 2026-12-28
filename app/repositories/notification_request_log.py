@@ -1,4 +1,4 @@
-from tortoise_wrapper.wrappers import ORMWrapper
+from app.repositories.orm import ORMWrapper
 
 from app.constants import DatabaseTables
 from app.models.notification_core_db import NotificationRequestLogDBModel

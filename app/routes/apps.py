@@ -1,11 +1,11 @@
-from crypt import methods
 from os.path import defpath
 
-from attr import dataclass
 from sanic import Blueprint
 from sanic_openapi import openapi
 
-from torpedo import Request, send_response
+from sanic.request import Request
+from app.framework.request import json_body
+from app.framework.responses import send_response
 
 from app.services.apps import AppService
 from app.routes.api_models.apps import CreateAppApiModel
@@ -26,7 +26,7 @@ apps_blueprint = Blueprint("Apps")
     }
 )
 async def create_app(request: Request):
-    request_payload = request.custom_json()
+    request_payload = json_body(request)
     data = await AppService.create_app(request_payload)
     return send_response(data)
 
@@ -39,6 +39,6 @@ async def get_apps(request: Request):
 
 @apps_blueprint.route("/apps", methods=["PUT"], name="update_app")
 async def update_app(request: Request):
-    request_payload = request.custom_json()
+    request_payload = json_body(request)
     data = await AppService.update_app(request_payload)
     return send_response(data)

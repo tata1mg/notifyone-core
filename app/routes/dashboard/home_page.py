@@ -1,5 +1,6 @@
 from sanic import Blueprint
-from torpedo import Request, send_response
+from sanic.request import Request
+from app.framework.responses import send_response
 
 from app.services.dashboard import DashboardHomeScreen
 

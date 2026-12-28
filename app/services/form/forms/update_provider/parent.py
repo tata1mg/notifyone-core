@@ -1,6 +1,4 @@
-from cloudinary.cache.responsive_breakpoints_cache import instance
-from pycparser.c_ast import Switch
-from torpedo.exceptions import NotFoundException, BadRequestException
+from app.framework.exceptions import NotFoundException, BadRequestException
 
 from app.constants import NotificationChannels, Providers, ProvidersStatus
 from app.models.notification_core import ProviderModel

@@ -10,7 +10,7 @@ import os
 import re
 import sys
 import uuid
-from torpedo import CONFIG
+from app.framework.settings import CONFIG
 from app.exceptions import RequiredParamsException
 from app.constants.constants import Event
 from .drivers import CustomJinjaEnvironment
@@ -87,7 +87,7 @@ def current_epoch():
 
 
 def is_notification_allowed_for_email(email: str) -> bool:
-    test_allowed_emails = CONFIG.config.get('TEST_ALLOWED_EMAILS') or list()
+    test_allowed_emails = CONFIG.get('TEST_ALLOWED_EMAILS') or list()
     if not is_testing_environment():
         return True
 
@@ -97,13 +97,13 @@ def is_notification_allowed_for_email(email: str) -> bool:
     return True
 
 def is_notification_allowed_for_mobile(mobile: str):
-    test_allowed_mobiles = CONFIG.config.get('TEST_ALLOWED_MOBILES') or list()
+    test_allowed_mobiles = CONFIG.get('TEST_ALLOWED_MOBILES') or list()
     if is_testing_environment() and mobile not in test_allowed_mobiles:
         return False
     return True
 
 def is_testing_environment() -> bool:
-    return 'TEST_ENVIRONMENT' in CONFIG.config and CONFIG.config['TEST_ENVIRONMENT'] is True
+    return 'TEST_ENVIRONMENT' in CONFIG and CONFIG['TEST_ENVIRONMENT'] is True
 
 def validate_required_params(payload: dict, required_params: list):
     """

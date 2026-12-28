@@ -3,8 +3,8 @@ import os
 import textwrap
 import random
 from typing import Optional
-from torpedo import CONFIG
-from torpedo.exceptions import BadRequestException
+from app.framework.settings import CONFIG
+from app.framework.exceptions import BadRequestException
 from app.constants import NotificationChannels, NotificationRequestLogStatus, Email, ErrorMessages
 from app.exceptions import NoSendAddressFoundException, AppNotConfigured
 from app.utilities.drivers import CustomJinjaEnvironment
@@ -24,7 +24,7 @@ project_root = get_project_root_path()
 """"""
 class EmailHandler(AbstractHandler):
 
-    _dispatch_notification_config = CONFIG.config['DISPATCH_NOTIFICATION_REQUEST']
+    _dispatch_notification_config = CONFIG['DISPATCH_NOTIFICATION_REQUEST']
     _channel = NotificationChannels.EMAIL.value
     _channel_config = _dispatch_notification_config['EMAIL']
     email_template_cache_version = 'email_template_cache_version'

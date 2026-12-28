@@ -3,9 +3,8 @@ import logging
 import zlib
 import base64
 
-from commonutils import BaseSQSWrapper
-
 from app.constants import NotificationRequestLogStatus
+from app.framework.sqs import SQSQueue
 from app.models.sqs_message import SQSMessage
 from app.service_clients.publisher import Publisher, PublishResult
 from app.utilities.utils import json_dumps
@@ -26,7 +25,7 @@ class SQSWrapper(Publisher):
     ):
         config = config or {"SQS": {}}
         self.queue_name = queue_name
-        self.sqs_manager = BaseSQSWrapper(config)
+        self.queue = SQSQueue(config["SQS"])
         self._create_client_lock = asyncio.Lock()
         self.event_handler = handler
         self.is_client_created = False
@@ -38,16 +37,16 @@ class SQSWrapper(Publisher):
         asyncio.create_task(self.close_client())
 
     async def close_client(self):
-        await self.sqs_manager.close()
+        await self.queue.close()
 
     async def init(self):
         if not self.is_client_created:
             async with self._create_client_lock:
                 if not self.is_client_created:
-                    await self.sqs_manager.get_sqs_client(queue_name=self.queue_name)
+                    await self.queue.connect(self.queue_name)
             self.is_client_created = True
 
-    async def publish(self, payload: dict, attributes=None, **kwargs):
+    async def publish(self, payload: dict, attributes=None):
         await self.init()
         if self.is_compression_enabled:
             payload = self.compress_payload(payload)
@@ -55,9 +54,7 @@ class SQSWrapper(Publisher):
             payload = json_dumps(payload)
 
         try:
-            response = await self.sqs_manager.publish_to_sqs(
-                payload=payload, attributes=attributes, batch=False, **kwargs
-            )
+            response = await self.queue.send(payload, attributes)
             if response:
                 publish_result = PublishResult(
                     is_success=True, status=NotificationRequestLogStatus.SUCCESS,
@@ -79,8 +76,7 @@ class SQSWrapper(Publisher):
         """
         purge sqs message
         """
-        response = await self.sqs_manager.purge(receipt_handle)
-        return response
+        await self.queue.delete(receipt_handle)
 
     async def subscribe(self, **kwargs) -> [SQSMessage]:
         """
@@ -89,14 +85,11 @@ class SQSWrapper(Publisher):
         await self.init()
         subscribed_messages = list()
         max_no_of_messages = kwargs.get("max_no_of_messages") or 1
-        messages = await asyncio.shield(self.sqs_manager.subscribe(max_no_of_messages=max_no_of_messages))
-        if messages and 'Messages' in messages:
-            messages = messages['Messages']
-            for msg in messages:
-                sqs_message = SQSMessage(msg)
-                if sqs_message.message_attributes.compressed_message:
-                    sqs_message.body = self.decompress_message(sqs_message.body)
-                subscribed_messages.append(sqs_message)
+        for msg in await asyncio.shield(self.queue.receive(max_no_of_messages)):
+            sqs_message = SQSMessage(msg)
+            if sqs_message.message_attributes.compressed_message:
+                sqs_message.body = self.decompress_message(sqs_message.body)
+            subscribed_messages.append(sqs_message)
         return subscribed_messages
 
     async def subscribe_forever(self, **kwargs):
@@ -127,11 +120,7 @@ class SQSWrapper(Publisher):
 
     async def get_messages_count(self) -> int:
         await self.init()
-        queue_url = await self.sqs_manager.get_queue_url(self.queue_name)
-        resp = await self.sqs_manager.get_queue_attributes(
-            queue_url, attribute_names=["ApproximateNumberOfMessages"]
-        )
-        return resp["Attributes"]["ApproximateNumberOfMessages"]
+        return await self.queue.message_count()
 
     @staticmethod
     def compress_payload(payload):

@@ -1,12 +1,12 @@
 import asyncio
 
-from torpedo import CONFIG
+from app.framework.settings import CONFIG
 
 from ..utilities.pubsub import SQSWrapper
 
 from .notification_request import NotificationRequest
 
-notification_request_config = CONFIG.config['NOTIFICATION_REQUEST']
+notification_request_config = CONFIG['NOTIFICATION_REQUEST']
 
 
 class SubscribeNotificationRequest:

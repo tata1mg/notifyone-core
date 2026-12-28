@@ -1,8 +1,8 @@
 import json
-from torpedo.exceptions import BadRequestException
+from app.framework.exceptions import BadRequestException
 from app.models.notification_core import GenericDataStoreModel
 from app.models.notification_core_db import GenericDataStoreDBModel
-from tortoise_wrapper.wrappers import ORMWrapper
+from app.repositories.orm import ORMWrapper
 
 class GenericDataRepository:
 

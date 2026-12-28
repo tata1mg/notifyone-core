@@ -1,12 +1,12 @@
 import asyncio
 
-from torpedo import CONFIG
+from app.framework.settings import CONFIG
 
 from ..utilities.pubsub import SQSWrapper
 
 from .status_updates import NotificationStatusUpdate
 
-subs_status_update_config = CONFIG.config['SUBSCRIBE_NOTIFICATION_STATUS_UPDATES']
+subs_status_update_config = CONFIG['SUBSCRIBE_NOTIFICATION_STATUS_UPDATES']
 
 
 class SubscribeStatusUpdate:

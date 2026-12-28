@@ -1,6 +1,8 @@
-from torpedo import Request, send_response
+from sanic.request import Request
+from app.framework.request import query_params
+from app.framework.responses import send_response
 from sanic import Blueprint
-from torpedo.exceptions import BadRequestException
+from app.framework.exceptions import BadRequestException
 
 from app.constants import NotificationChannels
 from app.services.channel_partners import ChannelPartners
@@ -10,7 +12,7 @@ channel_partners_apis = Blueprint("ChannelPartnersAPIs", url_prefix="channel_par
 
 @channel_partners_apis.route("/configurations", methods=["GET"], name="get_channel_partners_configurations")
 async def get_channel_partners_configurations(request: Request):
-    request_params = request.request_params()
+    request_params = query_params(request)
     channels = request_params.get("channels") or None
     if not channels:
         raise BadRequestException("Channels missing in request param")
