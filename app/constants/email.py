@@ -1,6 +1,4 @@
 class Email:
-    INCLUDE_START = '$include_start-'
-    INCLUDE_END = '-$include_end'
     SUBJECT = 'subject'
     DESCRIPTION = 'description'
     CONTENT = 'content'

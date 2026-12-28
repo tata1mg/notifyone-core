@@ -29,27 +29,10 @@ def json_loads(data_str):
 def max_int():
     return sys.maxsize
 
-def does_file_exists(path: str):
-    return os.path.exists(path)
-
-def delete_file(path: str):
-    if does_file_exists(path):
-        with suppress(Exception):
-            os.remove(path)
-
 async def run_in_thread(func_to_call, *args, **kwargs):
     with futures.ThreadPoolExecutor(max_workers=1) as executor:
         job = executor.submit(func_to_call, *args, **kwargs)
         return await asyncio.wrap_future(job)
-
-def write_file(path: str, content, mode: str=None, encoding: str=None):
-    mode = mode or 'w+'
-    encoding = encoding or 'utf-8'
-    with open(path, mode=mode, encoding=encoding) as file:
-        file.write(content)
-
-async def write_file_async(path: str, content, mode: str = None, encoding: str = None):
-    await run_in_thread(write_file, path, content, mode, encoding)
 
 async def render_text(message, data):
     return await CustomJinjaEnvironment.render_text_async(message, data)
@@ -57,12 +40,6 @@ async def render_text(message, data):
 async def get_transformed_message_by_text(text: str, data: dict):
     message_body = await CustomJinjaEnvironment.render_text_async(text, data)
     return message_body
-
-def get_project_root_path():
-    path = os.path.abspath(__file__)
-    path = path.replace('/utilities/utils.py', '')
-    project_root = os.path.dirname(path)
-    return project_root
 
 def dispatch_notification_request_common_payload(event_id, event_name, app_name, channel, notification_log_id) -> dict:
     return {

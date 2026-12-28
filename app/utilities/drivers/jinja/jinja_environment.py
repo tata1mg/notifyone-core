@@ -1,10 +1,13 @@
 import re
 import datetime
-from jinja2 import PackageLoader, Environment
-from premailer import Premailer
-import logging
+from typing import Optional
 
-logger = logging.getLogger()
+from jinja2 import DictLoader, TemplateError, TemplateNotFound, TemplateSyntaxError, meta
+from jinja2.sandbox import SandboxedEnvironment
+from mjml import mjml2html
+
+# Templates written for the Jade engine, which is no longer supported.
+jade_pattern = re.compile(r'\$include_start-|\A\s*(doctype\b|html[ \t]*\r?\n)')
 
 name_slug_pattern = re.compile(r'[^A-Za-z0-9.]')
 name_slug_replace_string = '-'
@@ -62,6 +65,10 @@ def get_slug_from_name(name):
         return replaced_string.lower()
 
 
+class EmailTemplateError(Exception):
+    """An email template that cannot be rendered."""
+
+
 class CustomJinjaEnvironment:
 
     jinja_environment = None
@@ -72,13 +79,13 @@ class CustomJinjaEnvironment:
         cls.jinja_environment = cls.get_jinja_environment()
 
     @staticmethod
-    def get_jinja_environment() -> Environment:
+    def get_jinja_environment() -> SandboxedEnvironment:
         """
         Function is used to get a Jinja environment with additional customizations required
         :return: Environment object
         """
-        # Create Jinja environment with pyjade extension
-        env = Environment(loader=PackageLoader('app.utilities.drivers', 'templates'),extensions=['pyjade.ext.jinja.PyJadeExtension'])
+        # Templates are written by dashboard users, so they run sandboxed.
+        env = SandboxedEnvironment()
         # Add filters required in rendering mails and sms
         env.filters['get_slug_from_name'] = get_slug_from_name
         env.filters['strip_status'] = strip_status
@@ -108,16 +115,39 @@ class CustomJinjaEnvironment:
         return template.render(data)
 
     @classmethod
-    def render_html(cls, html_path: str, data: dict):
-        if not (html_path and data):
+    def render_email(cls, content: str, data: dict, includes: Optional[dict] = None) -> str:
+        """
+        Renders an email body. MJML is compiled to HTML after Jinja has run; anything else is HTML.
+        :param includes: content of the templates that {% include "name" %} can refer to, by name
+        """
+        if not content:
             return cls.default_render_response
-        template = cls.jinja_environment.get_template(html_path)
-        return template.render(data)
+        if jade_pattern.search(content):
+            raise EmailTemplateError('Jade templates are no longer supported. Rewrite this template in MJML or HTML.')
+        is_mjml = '<mjml' in content
+        # Values are escaped in MJML, where a stray "<" or "&" would break the markup.
+        # HTML templates are left as they were, as some pass HTML in their data.
+        env = cls.jinja_environment.overlay(autoescape=is_mjml, loader=DictLoader(includes or {}))
+        rendered = env.from_string(content).render(data or {})
+        return mjml2html(rendered) if is_mjml else rendered
 
     @classmethod
-    def render_email(cls, html_path: str, data: dict):
-        html_rendered_text = cls.render_html(html_path, data)
-        if not html_rendered_text:
-            return cls.default_render_response
-        _premailer = Premailer(html_rendered_text, cssutils_logging_handler=logger, cssutils_logging_level=logging.FATAL)
-        return _premailer.transform()
+    def get_included_names(cls, content: str) -> list:
+        """Names of the templates that the content includes directly."""
+        try:
+            names = meta.find_referenced_templates(cls.jinja_environment.parse(content or ''))
+            return list(dict.fromkeys(name for name in names if name))
+        except TemplateSyntaxError:
+            return []
+
+    @staticmethod
+    def describe_error(error: Exception) -> str:
+        if isinstance(error, TemplateNotFound):
+            return 'There is no include named "{}"'.format(error.name)
+        if isinstance(error, TemplateSyntaxError):
+            return 'Line {}: {}'.format(error.lineno, error.message)
+        if isinstance(error, RecursionError):
+            return 'A template includes itself'
+        if isinstance(error, (TemplateError, EmailTemplateError)):
+            return str(error)
+        return '{}: {}'.format(type(error).__name__, error)

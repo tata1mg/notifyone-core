@@ -16,9 +16,8 @@ dependencies = [
     "aerich==0.7.2",
     # Jinja2 2.10 imports pkg_resources.
     "setuptools==65.7.0",
-    "premailer==3.10.0",
-    "pyjade==4.0.0",
-    "Jinja2==2.10.1",
-    "MarkupSafe==0.23",
+    "jinja2>=3.1.6,<3.2",
+    "markupsafe>=3",
     "pycryptodome>=3.23.0,<4",
+    "mjml-python==1.5.0",
 ]

@@ -5,8 +5,6 @@ from app.framework.request import json_body, query_params
 from app.framework.responses import send_response
 from app.framework.exceptions import BadRequestException
 from app.services import Events
-from app.services.email import EmailHandler
-from app.utilities import current_epoch
 from app.routes.api_models.event import CreateEventApiModel
 
 event_blueprint = Blueprint("Events")
@@ -19,18 +17,6 @@ async def get_events_custom(request: Request):
     attributes = attributes.split(",")
     attributes = [str(attr).strip() for attr in attributes]
     data = await Events.get_events_custom(attributes)
-    return send_response(data=data)
-
-@event_blueprint.route(
-    "/events/handle-email-template-update",
-    methods=["POST"],
-    name="handle_email_template_update",
-)
-async def handle_email_template_update(request: Request):
-    request_payload = json_body(request)
-    template_version = request_payload.get("template_version") or current_epoch()
-    await EmailHandler.handle_email_template_update(template_version)
-    data = {"message": "success"}
     return send_response(data=data)
 
 @event_blueprint.route(CreateEventApiModel.uri(), methods=[CreateEventApiModel.http_method()], name=CreateEventApiModel.name())
