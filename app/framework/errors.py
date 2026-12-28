@@ -8,6 +8,8 @@ from app.framework.exceptions import BadRequestException, JsonDecodeException, N
 from app.framework.responses import send_error
 
 logger = logging.getLogger()
+# For the info lines: Sanic's logger writes them, the root logger is at WARNING.
+request_logger = logging.getLogger("sanic.error")
 
 # Database errors that come from what the caller sent.
 CALLER_DB_ERRORS = (orm.FieldError, orm.ParamsError, orm.TransactionManagementError, orm.OperationalError,
@@ -30,10 +32,10 @@ class JSONErrorHandler(ErrorHandler):
             self._capture_exception()
             return send_error(exception.args[0], exception.status_code)
         if isinstance(exception, (BadRequestException, JsonDecodeException, NotFoundException)):
-            logger.info("Handled exception %s for %s", name, request.path)
+            request_logger.info("Handled exception %s for %s", name, request.path)
             return send_error(exception.error, exception.status_code, exception.meta)
         if isinstance(exception, CALLER_DB_ERRORS + OTHER_DB_ERRORS):
-            logger.info("Handled exception %s for %s", name, request.path)
+            request_logger.info("Handled exception %s for %s", name, request.path)
             return send_error(str(exception), 400 if isinstance(exception, CALLER_DB_ERRORS) else 500)
         logger.error("Unhandled exception %s for %s", name, request.path, exc_info=exception)
         self._capture_exception()

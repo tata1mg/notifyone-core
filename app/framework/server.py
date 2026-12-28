@@ -9,7 +9,7 @@ from sanic_openapi import openapi3_blueprint
 from sentry_sdk.integrations.aiohttp import AioHttpIntegration
 from tortoise.contrib.sanic import register_tortoise
 
-from app.framework.context import set_request_headers
+from app.framework.context import set_request_id
 from app.framework.errors import JSONErrorHandler
 from app.framework.logs import use_json_logs
 
@@ -23,7 +23,7 @@ async def ping(request):
 def _add_request_context(app: Sanic):
     @app.middleware("request")
     async def start_request(request):
-        set_request_headers(request)
+        set_request_id(request)
         request.ctx.started = time.monotonic()
 
 

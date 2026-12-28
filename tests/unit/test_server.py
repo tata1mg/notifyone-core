@@ -10,7 +10,10 @@ from app.framework import aws, server
 # Runs in its own process, as logging set up here would outlive the test.
 LOG_SCRIPT = """
 import logging
+from types import SimpleNamespace
 from sanic import Sanic
+from app.framework.errors import JSONErrorHandler
+from app.framework.exceptions import BadRequestException
 from app.framework.logs import use_json_logs
 
 Sanic("logs")
@@ -20,6 +23,7 @@ logging.getLogger("sanic.error").error("sanic error")
 logging.getLogger().info("not written")
 logging.getLogger().warning("from the app")
 logging.getLogger("access").info("request")
+JSONErrorHandler().default(SimpleNamespace(path="/x"), BadRequestException("no"))
 """
 
 
@@ -30,7 +34,8 @@ class LogSetupTest(unittest.TestCase):
                                 capture_output=True, text=True, check=True)
         lines = [json.loads(line) for line in (result.stdout + result.stderr).splitlines()]
         self.assertEqual(sorted(line["message"] for line in lines),
-                         ["from sanic", "from the app", "request", "sanic error"])
+                         ["Handled exception BadRequestException for /x",
+                          "from sanic", "from the app", "request", "sanic error"])
 
 
 class APMTest(unittest.TestCase):
