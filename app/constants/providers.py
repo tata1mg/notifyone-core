@@ -10,6 +10,28 @@ class ProvidersStatus(CustomEnum):
 
 class Providers(CustomEnum):
 
+    SMTP = {
+        "name": "SMTP",
+        "code": "SMTP",
+        "logo": "https://raw.githubusercontent.com/tata1mg/notifyone-core/refs/heads/main/media/logo/smtp.svg",
+        "channels": [
+            NotificationChannels.EMAIL.value
+        ],
+        "configuration": {
+            "SMTP_HOST": "",
+            "SMTP_PORT": "",
+            "SMTP_SECURITY": "",
+            "SMTP_USERNAME": "",
+            "SMTP_PASSWORD": ""
+        },
+        # May be left empty.
+        "optional": ["SMTP_SECURITY", "SMTP_USERNAME", "SMTP_PASSWORD"],
+        # Never sent back to the dashboard.
+        "secret": ["SMTP_PASSWORD"],
+        # The first is used when the field is left empty.
+        "choices": {"SMTP_SECURITY": ["starttls", "tls", "none"]},
+    }
+
     AWS_SES = {
         "name": "AWS SES",
         "code": "AWS_SES",

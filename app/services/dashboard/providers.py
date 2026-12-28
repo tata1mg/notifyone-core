@@ -1,12 +1,67 @@
-from app.framework.exceptions import BadRequestException
+from app.framework import http
+from app.framework.exceptions import BadRequestException, NotFoundException
+from app.framework.settings import CONFIG
 
 from app.constants import NotificationChannels, Providers
 
 from app.repositories.providers import ProvidersRepository
+from app.repositories.providers_default_priority import ProvidersDefaultPriorityRepository
 from app.utilities.utils import epoch_to_str_date
 
 
 class DashboardProvidersScreen:
+
+    @classmethod
+    def _complete_configuration(cls, configuration: dict, provider: dict, saved: dict = None) -> dict:
+        """
+        Fill what may be left empty and check the values that are restricted.
+        :param saved: the stored configuration, whose secrets are kept when none is given.
+        """
+        configuration = dict(configuration)
+        for key in provider.get("secret", []):
+            if saved and not configuration.get(key):
+                configuration[key] = saved.get(key, "")
+        for key in provider.get("optional", []):
+            if configuration.get(key) is None:
+                configuration[key] = ""
+        for key, choices in provider.get("choices", {}).items():
+            configuration[key] = configuration.get(key) or choices[0]
+            if configuration[key] not in choices:
+                raise BadRequestException("{} must be one of: {}".format(key, ", ".join(choices)))
+        cls._verify_input_configuration(configuration, provider["configuration"])
+        if "optional" in provider:
+            required = [key for key in provider["configuration"] if key not in provider["optional"]]
+            empty = [key for key in required if configuration[key] == ""]
+            if empty:
+                raise BadRequestException("Config details missing or invalid: {}".format(", ".join(empty)))
+        port = configuration.get("SMTP_PORT")
+        if port is not None and not str(port).isdigit():
+            raise BadRequestException("SMTP_PORT must be a number")
+        return configuration
+
+    @classmethod
+    async def _set_as_default_if_first(cls, channel: NotificationChannels, unique_identifier: str):
+        """Sends need a default priority, so the first provider of a channel becomes it."""
+        try:
+            await ProvidersDefaultPriorityRepository.get_channel_priority(channel)
+        except NotFoundException:
+            await ProvidersDefaultPriorityRepository.add_new_priority(channel, [unique_identifier])
+
+    @classmethod
+    async def send_test_email(cls, data: dict):
+        missing = [key for key in ("unique_identifier", "to", "sender_address") if not data.get(key)]
+        if missing:
+            raise BadRequestException("Missing: {}".format(", ".join(missing)))
+        host = CONFIG["DISPATCH_NOTIFICATION_REQUEST"]["EMAIL"]["SYNC_CHANNEL"]["HOST"]
+        try:
+            status, body = await http.request(
+                "POST", host + "/providers/email/test", headers={"content-type": "application/json"},
+                data={key: data[key] for key in ("unique_identifier", "to", "sender_address")}, timeout=30)
+        except Exception:
+            raise BadRequestException("Could not reach the Handler to send the email")
+        if status != 200:
+            raise BadRequestException((body.get("error") or {}).get("message") or "The email could not be sent")
+        return {"message": "Test email sent"}
 
     @classmethod
     def _verify_input_configuration(cls, configuration: dict, sample: dict):
@@ -43,11 +98,11 @@ class DashboardProvidersScreen:
             raise BadRequestException("Missing configuration")
 
         # Validate providers configuration
-        provider_config_sample = provider_enum.value["configuration"]
-        cls._verify_input_configuration(configuration, provider_config_sample)
+        configuration = cls._complete_configuration(configuration, provider_enum.value)
 
         # Save details
         provider_model = await ProvidersRepository.add_new_provider(channel_enum, provider_enum, unique_identifier, configuration)
+        await cls._set_as_default_if_first(channel_enum, unique_identifier)
 
         return {
             "message": "Provider saved successfully",
@@ -78,8 +133,7 @@ class DashboardProvidersScreen:
         provider_enum = Providers.get_enum_from_code(provider_model.provider)
 
         # Validate providers configuration
-        provider_config_sample = provider_enum.value["configuration"]
-        cls._verify_input_configuration(configuration, provider_config_sample)
+        configuration = cls._complete_configuration(configuration, provider_enum.value, provider_model.configuration)
 
         # Update details
         updated_provider = await ProvidersRepository.update_provider(unique_identifier, disable=disable, configuration=configuration)

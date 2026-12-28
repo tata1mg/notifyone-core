@@ -32,7 +32,7 @@ class _PriorityBasedDispatcher:
             queue_name = async_config.pop("QUEUE_NAME")
             self.async_dispatcher = SQSWrapper(queue_name, config=dispatcher_config)
         if not self.sync_dispatcher:
-            host = sync_config.pop("HOST")
+            host = sync_config["HOST"]
             self.sync_dispatcher = RestApiClientWrapper(
                 host=host,
                 endpoint=SyncDispatcher.ENDPOINT.format(channel=self.channel),
