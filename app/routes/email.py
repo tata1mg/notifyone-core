@@ -1,4 +1,6 @@
-from torpedo import Request, send_response
+from sanic.request import Request
+from app.framework.request import json_body
+from app.framework.responses import send_response
 from sanic import Blueprint
 from app.manager.email_manager import EmailManager
 from app.exceptions import RequiredParamsException
@@ -8,7 +10,7 @@ email_apis = Blueprint("EmailAPIs")
 
 @email_apis.route("/email/template", methods=["PUT"], name="update_email_template")
 async def update_email_template(request: Request):
-    payload = request.custom_json()
+    payload = json_body(request)
     user_email = "admin@ns.com"
     email_template_id = payload.get("id")
     if not email_template_id:
@@ -25,7 +27,7 @@ async def update_email_template(request: Request):
     "/email/template/preview", methods=["POST"], name="preview email_template"
 )
 async def get_email_template_previews(request: Request):
-    payload = request.custom_json()
+    payload = json_body(request)
     user_email = "admin@ns.com"
     template_id = payload.get("id")
     if not template_id:
@@ -44,7 +46,7 @@ async def get_email_template_previews(request: Request):
     "/email/include/template", methods=["POST"], name="create_include_email_template"
 )
 async def create_include_email_template(request: Request):
-    payload = request.custom_json()
+    payload = json_body(request)
     user_email = "admin@ns.com"
     name, content, description, subject = (
         payload.get("name"),

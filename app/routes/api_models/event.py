@@ -1,5 +1,4 @@
 from app.routes.api_models.base_api_model import BaseApiModel
-from torpedo.constants import HTTPMethod
 
 from sanic_openapi import openapi
 
@@ -44,7 +43,7 @@ class CreateEventApiModel(BaseApiModel):
 
     _uri = "/event/create"
     _name = "create_event"
-    _method: str = HTTPMethod.POST.value
+    _method: str = "POST"
     _summary = "API to create a new event"
     _description = "The API can be used to create new events in the system"
 

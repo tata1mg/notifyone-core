@@ -1,5 +1,7 @@
 from sanic import Blueprint
-from torpedo import Request, send_response
+from sanic.request import Request
+from app.framework.request import json_body
+from app.framework.responses import send_response
 from app.services.dashboard import DashboardSettingsScreen
 
 
@@ -8,7 +10,7 @@ settings_blueprint = Blueprint("Settings", url_prefix="dashboard/settings")
 
 @settings_blueprint.route("/default-priority", methods=["POST"], name="add_default_provider_priority")
 async def add_default_provider_priority(request: Request):
-    data = request.custom_json()
+    data = json_body(request)
     resp = await DashboardSettingsScreen.upsert_default_provider_priority_for_channel(data)
     return send_response(resp)
 
@@ -20,7 +22,7 @@ async def get_default_provider_priority(request: Request):
 
 @settings_blueprint.route("/dynamic-priority", methods=["POST"], name="add_dynamic_provider_priority")
 async def add_dynamic_provider_priority(request: Request):
-    data = request.custom_json()
+    data = json_body(request)
     resp = await DashboardSettingsScreen.upsert_dynamic_provider_priority_for_channel(data)
     return send_response(resp)
 

@@ -1,13 +1,12 @@
-from torpedo.exceptions import BaseSanicException
-from torpedo.exceptions import BadRequestException, NotFoundException
+from app.framework.exceptions import AppError, BadRequestException, NotFoundException
 
-class ResourceNotFoundException(BaseSanicException):
+class ResourceNotFoundException(AppError):
     pass
 
-class NoSendAddressFoundException(BaseSanicException):
+class NoSendAddressFoundException(AppError):
     pass
 
-class AppNotConfigured(BaseSanicException):
+class AppNotConfigured(AppError):
     pass
 class ForbiddenException(BadRequestException):
     def __init__(

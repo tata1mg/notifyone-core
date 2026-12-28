@@ -1,4 +1,4 @@
-from commonutils.utils import CustomEnum
+from app.constants.custom_enum import CustomEnum
 
 class ErrorMessages(CustomEnum):
     MISSING_REQUIRED_PARAM = 'missing required param'

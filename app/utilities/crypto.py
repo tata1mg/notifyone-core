@@ -1,6 +1,6 @@
 import base64
 
-from torpedo import CONFIG
+from app.framework.settings import CONFIG
 
 from Crypto.Cipher import AES
 
@@ -11,7 +11,7 @@ def _bytes(value):
 
 class Crypto:
 
-    PROVIDERS_DATA_ENCRYPTION = CONFIG.config.get("PROVIDERS", {}).get("ENCRYPTION")
+    PROVIDERS_DATA_ENCRYPTION = CONFIG.get("PROVIDERS", {}).get("ENCRYPTION")
 
     @classmethod
     def encrypt(cls, message):

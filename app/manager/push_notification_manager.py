@@ -2,7 +2,7 @@ import logging
 import json
 from datetime import datetime
 from typing import Optional, List, Dict
-from torpedo.exceptions import BadRequestException
+from app.framework.exceptions import BadRequestException
 from app.repositories.push_notification import PushNotificationRepository
 from app.constants.push import PushTarget
 from app.constants.notification_channels import NotificationChannels

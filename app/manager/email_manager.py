@@ -3,7 +3,7 @@ import json
 import asyncio
 from re import template
 from typing import List, Optional, Dict
-from torpedo.exceptions import BadRequestException
+from app.framework.exceptions import BadRequestException
 from app.constants.notification_channels import NotificationChannels
 from app.constants.email import Email
 from app.repositories.email_content import EmailContentRepository

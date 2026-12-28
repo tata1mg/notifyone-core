@@ -1,7 +1,7 @@
 import enum
 
 from tortoise import fields
-from tortoise_wrapper.db.fields import NaiveDatetimeField
+from app.models.fields import NaiveDatetimeField
 
 from app.models.base import BaseModel
 from app.constants import DatabaseTables, NotificationRequestLogStatus

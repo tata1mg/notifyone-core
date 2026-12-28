@@ -1,4 +1,4 @@
-from torpedo.exceptions import BadRequestException
+from app.framework.exceptions import BadRequestException
 
 from app.constants.callbacks import EmailEventStatus, SmsEventStatus, WhatsAppEventStatus, PushEventStatus
 from app.repositories.apps import AppsRepository

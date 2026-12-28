@@ -16,7 +16,7 @@ This repository is the part of the open source [NotifyOne](https://github.com/ta
 ### Tech Stack 
 * **Python** - version 3.9.10
 * **Database** - Postgres (version >= 12.x)
-* **Framework** - [torpedo](https://github.com/tata1mg/torpedo) [ A lightweight wrapper around the open source [Sanic](https://sanic.dev/en/) framework ]
+* **Framework** - [Sanic](https://sanic.dev/en/)
 * **ORM** - Open source [Tortoise](https://tortoise.github.io/) ORM
 
 

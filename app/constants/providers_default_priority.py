@@ -1,4 +1,4 @@
-from commonutils.utils import CustomEnum
+from app.constants.custom_enum import CustomEnum
 
 
 

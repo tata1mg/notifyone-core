@@ -1,7 +1,7 @@
 import json
 import logging
 from typing import Dict, Optional
-from torpedo.exceptions import BadRequestException, NotFoundException
+from app.framework.exceptions import BadRequestException, NotFoundException
 from app.manager.email_manager import EmailManager
 from app.utilities.utils import validate_required_params, \
     get_default_actions, get_default_trigger_limits, check_format

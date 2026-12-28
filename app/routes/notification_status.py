@@ -1,6 +1,7 @@
 from sanic import Blueprint
-from torpedo import Request, send_response
-from torpedo.exceptions import BadRequestException
+from sanic.request import Request
+from app.framework.responses import send_response
+from app.framework.exceptions import BadRequestException
 
 from app.constants import ErrorMessages
 from app.manager.notification_request_log import NotificationRequestLogManager

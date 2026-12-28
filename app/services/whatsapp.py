@@ -1,6 +1,6 @@
 from typing import List
 import logging
-from torpedo import CONFIG
+from app.framework.settings import CONFIG
 from app.constants import (
     NotificationChannels,
     NotificationRequestLogStatus,
@@ -19,7 +19,7 @@ from app.repositories.whatsapp_content import WhatsappContentRepository
 logger = logging.getLogger()
 
 class WhatsappHandler(AbstractHandler):
-    _dispatch_notification_config = CONFIG.config["DISPATCH_NOTIFICATION_REQUEST"]
+    _dispatch_notification_config = CONFIG["DISPATCH_NOTIFICATION_REQUEST"]
     _channel = NotificationChannels.WHATSAPP.value
     _channel_config = _dispatch_notification_config["WHATSAPP"]
 

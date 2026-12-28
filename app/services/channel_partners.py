@@ -1,6 +1,6 @@
 from typing import List
 
-from torpedo.exceptions import NotFoundException
+from app.framework.exceptions import NotFoundException
 
 from app.constants import NotificationChannels
 from app.repositories.providers import ProvidersRepository

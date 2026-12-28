@@ -1,4 +1,3 @@
-from cloudinary.cache.responsive_breakpoints_cache import instance
 
 from app.constants import NotificationChannels, Providers
 from app.services.form.fields import (

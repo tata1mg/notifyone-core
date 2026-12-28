@@ -1,11 +1,11 @@
-from redis_wrapper.client import RedisCache
-from torpedo import CONFIG
+from app.caches.redis_cache import RedisCache
+from app.framework.settings import CONFIG
 from app.constants.email import Email
 
-config = CONFIG.config
+config = CONFIG
 
 class NotificationCoreCache(RedisCache):
-    _service_prefix = CONFIG.config["NAME"]
+    _service_prefix = CONFIG["NAME"]
     _key_prefix = "global"
     _expire_in_sec = 1 * 60 * 60  # 1 hour default cache
 
@@ -65,13 +65,6 @@ class CacheHelper:
     CACHE_KEYS_DATA = CacheKey.get_keys()
 
     @classmethod
-    async def handle_template_update(cls, template_id, updated_by):
-        await NotificationCoreCache.delete_by_prefix(
-            cls.CACHE_KEYS_DATA["TEMPLATES_SEARCH_CACHE"]["name"]
-        )
-        await cls.delete_preview_cache(updated_by, template_id)
-
-    @classmethod
     async def create_preview_cache(
         cls, user_id: str, template_id, template_ids_affected: list
     ):
@@ -86,8 +79,3 @@ class CacheHelper:
     async def get_preview_cache(cls, user_id: str, template_id):
         key = CacheKey.get_preview_cache_key(user_id, template_id)
         return await NotificationCoreCache.get(key)
-
-    @classmethod
-    async def delete_preview_cache(cls, user_id: str, template_id):
-        key = CacheKey.get_preview_cache_key(user_id, template_id)
-        return await NotificationCoreCache.delete(key)

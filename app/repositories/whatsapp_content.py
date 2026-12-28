@@ -1,6 +1,6 @@
 from typing import Optional, Dict
-from tortoise_wrapper.wrappers import ORMWrapper
-from torpedo.exceptions import BadRequestException
+from app.repositories.orm import ORMWrapper
+from app.framework.exceptions import BadRequestException
 from app.exceptions import NotFoundException
 from app.models.notification_core_db import WhatsappContentDBModel
 from app.models.notification_core import WhatsappContentModel

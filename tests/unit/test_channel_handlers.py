@@ -4,7 +4,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
-from torpedo import CONFIG
+from app.framework.settings import CONFIG
 
 from app.constants import EventPriority
 from app.services.email import EmailHandler
@@ -67,7 +67,7 @@ class ChannelHandlerTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(recorded["status"], "NOT_ELIGIBLE")
 
     async def test_test_environment_blocks_unlisted_numbers(self):
-        with patch.dict(CONFIG.config, {"TEST_ENVIRONMENT": True, "TEST_ALLOWED_MOBILES": ["11"]}):
+        with patch.dict(CONFIG, {"TEST_ENVIRONMENT": True, "TEST_ALLOWED_MOBILES": ["11"]}):
             _, publish, recorded = await self.handle(SMSHandler, request(mobile=["99"]))
         publish.assert_not_awaited()
         self.assertEqual(recorded["status"], "NOT_ELIGIBLE")

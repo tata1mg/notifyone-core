@@ -1,7 +1,7 @@
 import sys
 from typing import Optional, Dict
-from torpedo.exceptions import BadRequestException
-from tortoise_wrapper.wrappers import ORMWrapper
+from app.framework.exceptions import BadRequestException
+from app.repositories.orm import ORMWrapper
 from app.constants.database_tables import DatabaseTables
 from app.caches import NotificationCoreCache
 from app.models.notification_core import EventModel
