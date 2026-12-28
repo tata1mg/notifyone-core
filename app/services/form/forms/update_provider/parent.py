@@ -21,22 +21,36 @@ from app.repositories.apps import AppsRepository
 class UpdateProviderForm(GenericForm):
 
     @classmethod
-    async def __get_components_recursively(cls, configuration, saved_configuration) -> dict:
+    async def __get_components_recursively(cls, configuration, saved_configuration, provider={}) -> dict:
         components = dict()
         for key, val in configuration.items():
-            if isinstance(val, str):
+            if key in provider.get("choices", {}):
+                choices = provider["choices"]
+                components[key] = SelectField(
+                    name=key,
+                    label=str(key).replace("_", " "),
+                    options=[Option(value=choice, label=choice) for choice in choices[key]],
+                    initialValue=saved_configuration.get(key) or choices[key][0]
+                )
+            elif key in provider.get("secret", []):
+                components[key] = TextInput(
+                    name=key,
+                    label=str(key).replace("_", " "),
+                    placeholder="Leave empty to keep the current one"
+                )
+            elif isinstance(val, str):
                 components[key] = TextInput(
                     name=key,
                     label=str(key).replace("_", " "),
                     initialValue=saved_configuration[key]
                 )
-            elif instance(val, int):
+            elif isinstance(val, int):
                 components[key] = NumberInput(
                     name=key,
                     label=str(key).replace("_", " "),
                     initialValue=saved_configuration[key]
                 )
-            elif instance(val, dict):
+            elif isinstance(val, dict):
                 components[key] = Collection(
                     name=key,
                     label=str(key).replace("_", " "),
@@ -80,7 +94,9 @@ class UpdateProviderForm(GenericForm):
                 name="configuration",
                 label="Provider Configuration",
                 order=list(configuration.keys()),
-                components=await cls.__get_components_recursively(configuration, provider_model.configuration),
+                components=await cls.__get_components_recursively(
+                    configuration, provider_model.configuration,
+                    Providers.get_enum_from_code(provider_model.provider).value),
             )
         }
 

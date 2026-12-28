@@ -22,6 +22,12 @@ async def update_provider(request: Request):
     return send_response(resp)
 
 
+@providers_blueprint.route("/email/test", methods=["POST"], name="send_test_email")
+async def send_test_email(request: Request):
+    resp = await DashboardProvidersScreen.send_test_email(json_body(request))
+    return send_response(resp)
+
+
 @providers_blueprint.route("/list", methods=["GET"], name="dashboard_providers")
 async def list_channels_and_respective_providers(request: Request):
     data = await DashboardProvidersScreen.get_channels_and_providers()

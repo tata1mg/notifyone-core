@@ -17,10 +17,17 @@ from app.repositories.apps import AppsRepository
 class AddProviderForm(GenericForm):
 
     @classmethod
-    async def __get_components_recursively(cls, configuration) -> dict:
+    async def __get_components_recursively(cls, configuration, choices={}) -> dict:
         components = dict()
         for key, val in configuration.items():
-            if isinstance(val, str):
+            if key in choices:
+                components[key] = SelectField(
+                    name=key,
+                    label=str(key).replace("_", " "),
+                    options=[Option(value=choice, label=choice) for choice in choices[key]],
+                    initialValue=choices[key][0]
+                )
+            elif isinstance(val, str):
                 components[key] = TextInput(
                     name=key,
                     label=str(key).replace("_", " ")
@@ -66,7 +73,8 @@ class AddProviderForm(GenericForm):
                 name="configuration",
                 label="Provider Configuration",
                 order=list(configuration.keys()),
-                components=await cls.__get_components_recursively(configuration),
+                components=await cls.__get_components_recursively(
+                    configuration, provider_enum.value.get("choices", {})),
             )
         }
 
