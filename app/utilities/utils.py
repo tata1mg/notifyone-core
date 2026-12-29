@@ -12,6 +12,7 @@ import sys
 import uuid
 from app.framework.settings import CONFIG
 from app.exceptions import RequiredParamsException
+from app.framework.exceptions import BadRequestException
 from app.constants.constants import Event
 from .drivers import CustomJinjaEnvironment
 from app.constants.constants import Action, TriggerLimit
@@ -130,14 +131,28 @@ def is_email_valid(email: str):
         return True
     return False         
 
-def query_filters(query_params:dict ={}):
-    where =''
-    for key , value in query_params.items():
-        if key=='app_name' and query_params.get(key):
-                where += ''' and event.app_name = '{value}' '''.format(value=value)
-        if key =='event_name' and query_params.get(key):
-                where += ''' and event.event_name = '{value}' '''.format(value=value)    
-    return where                
+def whole_number(value, name: str) -> int:
+    """For the parts of a query that are written into it, such as OFFSET and LIMIT."""
+    if not str(value).isdecimal():
+        raise BadRequestException("{} must be a whole number".format(name))
+    return int(value)
+
+
+def query_filters(query_params: dict = None, event_id=None):
+    """
+    Conditions on the event for a raw query.
+    :return: the SQL to append, and the values its $n placeholders stand for.
+    """
+    if event_id:
+        return " and event.id = $1", [whole_number(event_id, "event_id")]
+    where, values = "", []
+    for column in ("app_name", "event_name"):
+        value = (query_params or {}).get(column)
+        if value:
+            values.append(value)
+            where += " and event.{} = ${}".format(column, len(values))
+    return where, values
+
 
 def get_default_actions() -> dict:
     """
