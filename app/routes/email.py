@@ -16,8 +16,6 @@ async def update_email_template(request: Request):
     if not email_template_id:
         raise RequiredParamsException("template id is missing in payload")
     data = payload.get("data")
-    if not data:
-        raise RequiredParamsException("data is missing in payload")
     result = await EmailManager.update_email_template(
         email_template_id, user_email, data, payload=payload
     )
@@ -58,3 +56,15 @@ async def create_include_email_template(request: Request):
         name, content, description, subject, user_email
     )
     return send_response(result)
+
+
+@email_apis.route("/email/include/template", methods=["GET"], name="get_include_email_templates")
+async def get_include_email_templates(request: Request):
+    return send_response(await EmailManager.get_components())
+
+
+@email_apis.route(
+    "/email/include/template/<template_id:int>", methods=["DELETE"], name="delete_include_email_template"
+)
+async def delete_include_email_template(request: Request, template_id: int):
+    return send_response(await EmailManager.delete_component(template_id))
