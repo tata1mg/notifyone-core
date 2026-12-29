@@ -72,6 +72,14 @@ class EmailContentRepository:
         ]
 
     @classmethod
+    async def name_exists(cls, name: str) -> bool:
+        return bool(await ORMWrapper.get_by_filters(EmailContentDBModel, filters={"name": name}, limit=1))
+
+    @classmethod
+    async def delete_email_content(cls, template_id: int):
+        await EmailContentDBModel.filter(id=template_id).delete()
+
+    @classmethod
     async def create_email_entry(cls, email: Dict):
         row = await ORMWrapper.create(EmailContentDBModel, email)
         if not row:

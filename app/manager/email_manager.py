@@ -1,11 +1,13 @@
 import logging
 import json
 import asyncio
+import re as regex
 from typing import List, Optional, Dict
 from app.framework.exceptions import BadRequestException
 from app.constants.notification_channels import NotificationChannels
 from app.constants.email import Email
 from app.repositories.email_content import EmailContentRepository
+from app.repositories.event import EventRepository
 from app.exceptions import NotFoundException, RequiredParamsException
 from app.caches.notification_core_cache import CacheHelper
 from app.utilities.utils import (
@@ -15,6 +17,7 @@ from app.utilities.utils import (
 )
 from app.services.email import EmailHandler
 from app.utilities.drivers.jinja import CustomJinjaEnvironment
+from jinja2 import TemplateSyntaxError
 from app.manager.generic_data_manager import GenericDataStoreManager
 from app.repositories.generic_data_store import GenericDataRepository
 from app.constants.error_messages import ErrorMessages
@@ -23,6 +26,9 @@ from app.manager.base_manager import BaseManager
 from app.constants.constants import Event
 
 logger = logging.getLogger()
+
+# Components are written as {% include "name" %}, so their names stay simple.
+component_name_pattern = regex.compile(r'[A-Za-z0-9_-]{1,100}')
 
 class EmailManager(BaseManager):
 
@@ -118,7 +124,7 @@ class EmailManager(BaseManager):
             "content": kwargs["payload"].get("content"),
             "updated_by": updated_by,
         }
-        if kwargs["payload"].get("description"):
+        if kwargs["payload"].get("description") is not None:
             to_update.update({"description": kwargs["payload"].get("description")})
 
         if kwargs["payload"].get("name"):
@@ -132,8 +138,10 @@ class EmailManager(BaseManager):
                 "Run Preview Again"
             )
         template = await EmailContentRepository.get_email_content_from_template_id(id)
-        # An include belongs to no event, so it has no trigger limit or sample data to save.
+        # A component belongs to no event, so it has no trigger limit or sample data to save.
         if template.event_id:
+            if not data:
+                raise RequiredParamsException("data is missing in payload")
             await cls.update_trigger_limit(
                 NotificationChannels.EMAIL.value, updated_by, **kwargs
             )
@@ -184,29 +192,26 @@ class EmailManager(BaseManager):
             )
             final_result = {"previews": {"content": template, "subject": subject}}
         else:
+            cls._check_syntax(content)
             result = []
-            # The edited include replaces its saved content.
+            # The edited component replaces its saved content.
             includes = await EmailHandler.get_all_includes()
             includes[template_details.name] = content
-            all_events = await EmailHandler.get_all_dependent_events(template_details.name)
-            if not all_events:
-                raise NotFoundException(
-                    "No email found"
-                )
-            for event_template_id in all_events:
-                template_details = (
-                    await EmailContentRepository.get_email_content_from_template_id(
-                        event_template_id
-                    )
-                )
-                template_ids_affected.add(template_details.id)
-                template, subject = await cls.get_template_content(
-                    template_details,
-                    includes,
-                    data=data,
-                )
-                # yet to implement this part for send emails
-                result.append({"content": template, "subject": subject})
+            for email_template, event in await cls._emails_using(template_details.name):
+                preview = {"app_name": event.app_name, "event_name": event.event_name}
+                sample = data or await GenericDataStoreManager.get_event_body(email_template.event_id)
+                if not sample:
+                    preview["error"] = "No preview: this email has no sample data yet"
+                else:
+                    try:
+                        preview["content"], preview["subject"] = await cls.get_template_content(
+                            email_template, includes, data=sample)
+                    except BadRequestException as error:
+                        raise BadRequestException("{}/{}: {}".format(event.app_name, event.event_name, error.error))
+                template_ids_affected.add(email_template.id)
+                result.append(preview)
+            # A component that no email uses yet can still be saved.
+            template_ids_affected = template_ids_affected or {int(template_id)}
             final_result = {"previews": result}
         await CacheHelper.create_preview_cache(
             send_email_to, template_id, list(template_ids_affected)
@@ -237,6 +242,53 @@ class EmailManager(BaseManager):
         return template, subject
 
     @classmethod
+    def _check_syntax(cls, content: str):
+        try:
+            CustomJinjaEnvironment.jinja_environment.parse(content)
+        except TemplateSyntaxError as error:
+            raise BadRequestException(CustomJinjaEnvironment.describe_error(error))
+
+    @classmethod
+    async def _emails_using(cls, name: str) -> list:
+        """(template, event) of the emails that include the component, directly or through another."""
+        emails = []
+        for template_id in await EmailHandler.get_all_dependent_events(name):
+            template = await EmailContentRepository.get_email_content_from_template_id(template_id)
+            event = await EventRepository.get_events_by_id(template.event_id)
+            if event and not event.is_deleted:
+                emails.append((template, event))
+        return emails
+
+    @classmethod
+    async def get_components(cls) -> dict:
+        components = await EmailContentRepository.get_all_non_event_email_content()
+        result = []
+        for component in sorted(components, key=lambda item: item.name):
+            result.append({
+                "id": component.id,
+                "name": component.name,
+                "description": component.description,
+                "content": component.content,
+                "used_by": [{"app_name": event.app_name, "event_name": event.event_name}
+                            for _, event in await cls._emails_using(component.name)],
+            })
+        return {"components": result}
+
+    @classmethod
+    async def delete_component(cls, template_id: int):
+        component = await EmailContentRepository.get_email_content_from_template_id(template_id)
+        if not component or component.event_id:
+            raise NotFoundException("There is no such component")
+        users = [template.name for template in
+                 await EmailContentRepository.search_emails(content=component.name, size=200)
+                 if template.id != component.id
+                 and component.name in CustomJinjaEnvironment.get_included_names(template.content)]
+        if users:
+            raise BadRequestException("It is still used by: {}".format(", ".join(sorted(users))))
+        await EmailContentRepository.delete_email_content(component.id)
+        return {"message": "component deleted"}
+
+    @classmethod
     async def include_email_template(
         cls, name, content, description, subject, user_email
     ):
@@ -253,8 +305,14 @@ class EmailManager(BaseManager):
                 )
             )
 
+        if not component_name_pattern.fullmatch(name):
+            raise BadRequestException("Use only letters, numbers, - and _ in a name")
+        if await EmailContentRepository.name_exists(name):
+            raise BadRequestException("The name {} is already taken".format(name))
+        cls._check_syntax(content)
+
         subject = subject or Email.SUBJECT
-        description = description or Email.DESCRIPTION
+        description = description or ""
         unique_identifier = name
         path = get_email_content_path(unique_identifier)
         email = {
