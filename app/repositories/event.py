@@ -167,16 +167,15 @@ class EventRepository:
             f"LEFT JOIN {whatsapp_table} ON {event_table}.id={whatsapp_table}.event_id "
             f"where {event_table}.is_deleted = False "
         )
-        if id:
-            join_condition += f" AND {event_table}.id = {id}"
-        else:
-            where = utils.query_filters(query_params)
-            join_condition += where
+        where, values = utils.query_filters(query_params, id)
+        join_condition += where
+        start = utils.whole_number(start, "start")
+        size = utils.whole_number(size, "size")
         query = (
             f"select {columns} from {join_condition} "
             f"order by {event_table}.id desc offset {start} limit {size}"
         )
-        all_templates = await ORMWrapper.raw_sql(query)
+        all_templates = await ORMWrapper.raw_sql(query, values)
         if not all_templates:
             raise NotFoundException("no templates found")
         return all_templates
