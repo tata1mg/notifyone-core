@@ -58,10 +58,17 @@ class EventRepository:
         return dict()
 
     @classmethod
+    async def _forget_cached_event(cls, app_name: str, event_name: str):
+        """Called after every write, so that new and changed events are used straight away."""
+        await cls.get_events_from_db.forget()
+        await cls.get_event_from_db.forget(app_name, event_name)
+
+    @classmethod
     async def create_event(cls, event_details: Dict):
         row = await ORMWrapper.create(EventDBModel, event_details)
         if not row:
             raise BadRequestException("new event cannot be inserted")
+        await cls._forget_cached_event(row.app_name, row.event_name)
         return row
 
     @classmethod
@@ -70,6 +77,7 @@ class EventRepository:
         updated_row = await ORMWrapper.update_with_filters(
             None, EventDBModel, values, where_clause=where_clause
         )
+        await cls._forget_cached_event(app_name, event_name)
         return updated_row
 
     @classmethod
@@ -78,6 +86,9 @@ class EventRepository:
         updated_row = await ORMWrapper.update_with_filters(
             None, EventDBModel, values, where_clause=where_clause
         )
+        event = await cls.get_events_by_id(event_id)
+        if event:
+            await cls._forget_cached_event(event.app_name, event.event_name)
         return updated_row
 
     @classmethod

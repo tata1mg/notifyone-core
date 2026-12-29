@@ -31,6 +31,10 @@ class RedisCache:
         await _get_client().set(cls.prefixed_key(key), ujson.dumps(value), ex=expire or cls._expire_in_sec)
 
     @classmethod
+    async def delete(cls, key):
+        await _get_client().delete(cls.prefixed_key(key))
+
+    @classmethod
     async def get(cls, key):
         value = await _get_client().get(cls.prefixed_key(key))
         return ujson.loads(value) if value else value
