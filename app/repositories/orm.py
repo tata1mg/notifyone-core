@@ -38,5 +38,6 @@ class ORMWrapper:
             await row.save()
 
     @classmethod
-    async def raw_sql(cls, query):
-        return await Tortoise.get_connection("default").execute_query_dict(query)
+    async def raw_sql(cls, query, values: list = None):
+        """Anything taken from a request goes in values, written in the query as $1, $2, ..."""
+        return await Tortoise.get_connection("default").execute_query_dict(query, values)

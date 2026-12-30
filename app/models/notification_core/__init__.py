@@ -6,7 +6,8 @@ __all__ = [
     "GenericDataStoreModel",
     "WhatsappContentModel",
     "AppsModel",
-    "ProviderModel"
+    "ProviderModel",
+    "SlackContentModel"
 ]
 
 from .event import EventModel, EventPriority
@@ -17,3 +18,5 @@ from .generic_data_store import GenericDataStoreModel
 from .whatsapp_content import WhatsappContentModel
 from .apps import AppsModel
 from .providers import ProviderModel
+
+from .slack_content import SlackContentModel

@@ -10,6 +10,7 @@ from app.utilities.utils import json_loads, async_gather_dict
 from .email import EmailHandler
 from .sms import SMSHandler
 from .push import PushHandler
+from .slack import SlackHandler
 from .whatsapp import WhatsappHandler
 from .logging import NotificationRequestLog
 
@@ -87,6 +88,8 @@ class NotificationRequest:
                 tasks.update({"whatsapp": WhatsappHandler.handle(event, request_body, log_details[channel])})
             elif channel == NotificationChannels.PUSH.value:
                 tasks.update({"push": PushHandler.handle(event, request_body, log_details[channel])})
+            elif channel == NotificationChannels.SLACK.value:
+                tasks.update({"slack": SlackHandler.handle(event, request_body, log_details[channel])})
         return await async_gather_dict(tasks, return_exceptions=True)
 
     @classmethod

@@ -72,6 +72,14 @@
         "HOST": "http://localhost:9403"
       }
     },
+    "SLACK": {
+      "ASYNC_CHANNEL": {
+        "QUEUE_NAME": "stag-ns_slack_event_notification"
+      },
+      "SYNC_CHANNEL": {
+        "HOST": "http://localhost:9403"
+      }
+    },
     "PUSH": {
       "ASYNC_CHANNEL": {
         "QUEUE_NAME": "stag-ns_push_event_notification"

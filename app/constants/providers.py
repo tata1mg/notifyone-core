@@ -10,6 +10,21 @@ class ProvidersStatus(CustomEnum):
 
 class Providers(CustomEnum):
 
+    SLACK = {
+        "name": "Slack",
+        "code": "SLACK",
+        "logo": "https://raw.githubusercontent.com/tata1mg/notifyone-core/refs/heads/main/media/logo/slack.svg",
+        "channels": [
+            NotificationChannels.SLACK.value
+        ],
+        "configuration": {
+            "SLACK_BOT_TOKEN": ""
+        },
+        "optional": [],
+        # Never sent back to the dashboard.
+        "secret": ["SLACK_BOT_TOKEN"],
+    }
+
     SMTP = {
         "name": "SMTP",
         "code": "SMTP",
@@ -51,6 +66,8 @@ class Providers(CustomEnum):
         "channels": [
             NotificationChannels.EMAIL.value
         ],
+        # Never sent back to the dashboard.
+        "secret": ["API_KEY", "AWS_ACCESS_KEY_SECRET"],
         "configuration": {
             "API_KEY": "",
             "AWS_ACCESS_KEY_ID": "",
@@ -65,6 +82,8 @@ class Providers(CustomEnum):
         "channels": [
             NotificationChannels.SMS.value
         ],
+        # Never sent back to the dashboard.
+        "secret": ["AWS_SECRET_ACCESS_KEY"],
         "configuration": {
             "REGION_NAME": "",
             "AWS_ACCESS_KEY_ID": "",
@@ -84,6 +103,8 @@ class Providers(CustomEnum):
         "channels": [
             NotificationChannels.SMS.value
         ],
+        # Never sent back to the dashboard.
+        "secret": ["PLIVO_AUTH_TOKEN"],
         "configuration": {
             "PLIVO_AUTH_ID": "",
             "PLIVO_AUTH_TOKEN": "",
@@ -99,6 +120,8 @@ class Providers(CustomEnum):
         "channels": [
             NotificationChannels.SMS.value
         ],
+        # Never sent back to the dashboard.
+        "secret": ["SMS_COUNTRY_PASSWORD"],
         "configuration": {
             "SMS_COUNTRY_USERNAME": "",
             "SMS_COUNTRY_PASSWORD": "",
@@ -114,6 +137,8 @@ class Providers(CustomEnum):
         "channels": [
             NotificationChannels.PUSH.value
         ],
+        # Never sent back to the dashboard.
+        "secret": ["AUTH_KEY"],
         "configuration": {
             "AUTH_KEY": ""
         }
@@ -126,6 +151,8 @@ class Providers(CustomEnum):
         "channels": [
             NotificationChannels.WHATSAPP.value
         ],
+        # Never sent back to the dashboard.
+        "secret": ["AUTHORIZATION_TOKEN"],
         "configuration": {
             "CAPACITY": 0,
             "AUTHORIZATION_TOKEN": ""

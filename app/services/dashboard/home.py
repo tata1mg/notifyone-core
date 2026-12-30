@@ -9,6 +9,7 @@ from app.services import SubscribeNotificationRequest
 from app.services.email import EmailHandler
 from app.services.push import PushHandler
 from app.services.sms import SMSHandler
+from app.services.slack import SlackHandler
 from app.services.whatsapp import WhatsappHandler
 
 
@@ -101,6 +102,8 @@ class DashboardHomeScreen:
         push_providers = await ProvidersRepository.get_providers_for_channel(NotificationChannels.PUSH)
         whatsapp_providers = await ProvidersRepository.get_providers_for_channel(NotificationChannels.WHATSAPP)
 
+        slack_providers = await ProvidersRepository.get_providers_for_channel(NotificationChannels.SLACK)
+
         # get priority queues messages count
         messages_in_priority_queues = await SubscribeNotificationRequest.get_messages_in_priority_queues()
 
@@ -110,7 +113,10 @@ class DashboardHomeScreen:
         push_queue_messages_count = int(await PushHandler._dispatch_notification.async_dispatcher.get_messages_count())
         whatsapp_queue_messages_count = int(await WhatsappHandler._dispatch_notification.async_dispatcher.get_messages_count())
 
-
+        slack_queue_messages_count = 0
+        if SlackHandler._dispatch_notification:
+            slack_queue_messages_count = int(
+                await SlackHandler._dispatch_notification.async_dispatcher.get_messages_count())
 
         def _get_notifications_breakup(data):
             total_notifications = 0
@@ -174,6 +180,12 @@ class DashboardHomeScreen:
                     "sub_title": "Add/Manage Whatsapp Providers",
                     "active": True if whatsapp_providers else False,
                     "notifications": _get_channel_notifications_breakup(channel_status_breakup, NotificationChannels.WHATSAPP)
+                },
+                {
+                    "title": "Slack",
+                    "sub_title": "Add/Manage Slack Providers",
+                    "active": True if slack_providers else False,
+                    "notifications": _get_channel_notifications_breakup(channel_status_breakup, NotificationChannels.SLACK)
                 }
             ]
         }
@@ -225,8 +237,12 @@ class DashboardHomeScreen:
             "channel": "Whatsapp"
         }
         whatsapp_queue_health.update(QueueHealth.get_queue_health(whatsapp_queue_messages_count))
+        slack_queue_health = {
+            "channel": "Slack"
+        }
+        slack_queue_health.update(QueueHealth.get_queue_health(slack_queue_messages_count))
         channel_queues_health = [
-            email_queue_health, sms_queue_health, push_queue_health, whatsapp_queue_health
+            email_queue_health, sms_queue_health, push_queue_health, whatsapp_queue_health, slack_queue_health
         ]
         return {
             "channels": channels,
@@ -236,7 +252,7 @@ class DashboardHomeScreen:
                 "sub_title": "Get live notifications, components and Queues health",
                 "live_notifications": {
                     "queued": sum(messages_in_priority_queues.values()),
-                    "triggered": sum([email_queue_messages_count, sms_queue_messages_count, push_queue_messages_count, whatsapp_queue_messages_count])
+                    "triggered": sum([email_queue_messages_count, sms_queue_messages_count, push_queue_messages_count, whatsapp_queue_messages_count, slack_queue_messages_count])
                 },
                 "system_health": {
                     "components": components_health,

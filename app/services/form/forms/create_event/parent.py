@@ -14,6 +14,7 @@ from .email import EmailForm
 from .sms import SmsForm
 from .push import PushForm
 from .whatsapp import WhatsAppForm
+from .slack import SlackForm
 
 
 class CreateEventForm(GenericForm):
@@ -60,6 +61,7 @@ class CreateEventForm(GenericForm):
             "sms": SmsForm.get(),
             "push": PushForm.get(),
             "whatsapp": WhatsAppForm.get(),
+            "slack": SlackForm.get(),
         }
 
     @classmethod
@@ -78,6 +80,7 @@ class CreateEventForm(GenericForm):
                 "sms",
                 "push",
                 "whatsapp",
+                "slack",
             ],
             components=components,
         )

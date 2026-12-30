@@ -57,15 +57,14 @@ class PushNotificationRepository:
         ]
         # Prepare the JOIN condition
         join_condition = f"{event_table} JOIN {push_notification} ON {event_table}.id = {push_notification}.event_id WHERE {event_table}.is_deleted = False"
-        if event_id:
-            join_condition += f" AND {event_table}.id = {event_id}"
-        else:
-            where = utils.query_filters(query_params)
-            join_condition += where
+        where, values = utils.query_filters(query_params, event_id)
+        join_condition += where
+        start = utils.whole_number(start, "start")
+        size = utils.whole_number(size, "size")
         # Prepare the complete SQL query
         query = f"SELECT {', '.join(columns)} FROM {join_condition} ORDER BY {event_table}.id DESC OFFSET {start} LIMIT {size}"
         # Execute the SQL query using the ORMWrapper
-        notifications = await ORMWrapper.raw_sql(query)
+        notifications = await ORMWrapper.raw_sql(query, values)
         if not notifications:
             raise NotFoundException("No push template found")
 

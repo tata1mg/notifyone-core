@@ -6,6 +6,7 @@ from app.routes.channel_partners import channel_partners_apis
 from app.routes.email import email_apis
 from app.routes.push import push_apis
 from app.routes.sms import sms_apis
+from app.routes.slack import slack_apis
 from app.routes.whatsapp import whatsapp_apis
 from app.routes.apps import apps_blueprint
 from app.routes.form.structure import form_bp
@@ -22,6 +23,7 @@ blueprint_group = Blueprint.group(
     email_apis,
     push_apis,
     sms_apis,
+    slack_apis,
     whatsapp_apis,
     apps_blueprint,
     form_bp,

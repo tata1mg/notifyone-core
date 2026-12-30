@@ -49,19 +49,32 @@ class DashboardProvidersScreen:
 
     @classmethod
     async def send_test_email(cls, data: dict):
-        missing = [key for key in ("unique_identifier", "to", "sender_address") if not data.get(key)]
+        await cls._send_test("EMAIL", ("unique_identifier", "to", "sender_address"), data, "email")
+        return {"message": "Test email sent"}
+
+    @classmethod
+    async def send_test_slack(cls, data: dict):
+        await cls._send_test("SLACK", ("unique_identifier", "to"), data, "message")
+        return {"message": "Test message sent"}
+
+    @classmethod
+    async def _send_test(cls, channel: str, fields: tuple, data: dict, what: str):
+        """Has the Handler send one message through the provider, to check its settings."""
+        missing = [key for key in fields if not data.get(key)]
         if missing:
             raise BadRequestException("Missing: {}".format(", ".join(missing)))
-        host = CONFIG["DISPATCH_NOTIFICATION_REQUEST"]["EMAIL"]["SYNC_CHANNEL"]["HOST"]
+        host = (CONFIG["DISPATCH_NOTIFICATION_REQUEST"].get(channel) or {}).get("SYNC_CHANNEL", {}).get("HOST")
+        if not host:
+            raise BadRequestException("{} is not set up in the Core settings".format(channel.title()))
         try:
             status, body = await http.request(
-                "POST", host + "/providers/email/test", headers={"content-type": "application/json"},
-                data={key: data[key] for key in ("unique_identifier", "to", "sender_address")}, timeout=30)
+                "POST", "{}/providers/{}/test".format(host, channel.lower()),
+                headers={"content-type": "application/json"},
+                data={key: data[key] for key in fields}, timeout=30)
         except Exception:
-            raise BadRequestException("Could not reach the Handler to send the email")
+            raise BadRequestException("Could not reach the Handler to send the {}".format(what))
         if status != 200:
-            raise BadRequestException((body.get("error") or {}).get("message") or "The email could not be sent")
-        return {"message": "Test email sent"}
+            raise BadRequestException((body.get("error") or {}).get("message") or "The {} could not be sent".format(what))
 
     @classmethod
     def _verify_input_configuration(cls, configuration: dict, sample: dict):

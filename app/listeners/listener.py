@@ -4,6 +4,7 @@ from app.repositories.content_log import ContentLogRepository
 from app.services import SubscribeNotificationRequest, SubscribeStatusUpdate
 from app.services.email import EmailHandler
 from app.services.sms import SMSHandler
+from app.services.slack import SlackHandler
 from app.services.push import PushHandler
 from app.services.whatsapp import WhatsappHandler
 from app.utilities.drivers import CustomJinjaEnvironment
@@ -24,6 +25,7 @@ async def setup_notification_channel_handlers(app, loop):
     SMSHandler.setup()
     WhatsappHandler.setup()
     PushHandler.setup()
+    SlackHandler.setup()
 
 
 async def initialize_jinja_environment(app, loop):

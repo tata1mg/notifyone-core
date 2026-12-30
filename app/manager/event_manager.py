@@ -6,6 +6,7 @@ from app.manager.email_manager import EmailManager
 from app.manager.sms_manager import SmsManager
 from app.manager.push_notification_manager import PushManager
 from app.manager.whatsapp_manager import WhatsappManager
+from app.manager.slack_manager import SlackManager
 from app.constants.constants import Event
 
 logger = logging.getLogger()
@@ -21,6 +22,7 @@ class EventManager:
             sms_templates,
             push_templates,
             whatsapp_templates,
+            slack_templates,
         ) = cls.filter_all_templates(all_templates)
 
         if email_templates:
@@ -61,6 +63,13 @@ class EventManager:
             if whatsapp_templates.get('start'):
                 whatsapp_templates.pop('start')
             result_data.update(whatsapp_templates)
+        if slack_templates:
+            slack_templates = await SlackManager.filter_slack(
+                slack_templates=slack_templates, query_params=query_params
+            )
+            slack_templates.pop('size', None)
+            slack_templates.pop('start', None)
+            result_data.update(slack_templates)
 
         if not event_id and query_params and (not query_params.get('app_name') or not query_params.get('event_name')):
             result_data['start'] = query_params.get('start', Event.DEFAULT_OFFSET)
@@ -73,6 +82,7 @@ class EventManager:
         sms_templates = list()
         push_templates = list()
         whatsapp_templates = list()
+        slack_templates = list()
         for item in data:
             template = {
                 "event_id": item["event_id"],
@@ -104,6 +114,9 @@ class EventManager:
                 }
                 whatsapp_templates.append({**template, **whatsapp_template})
 
+            if item["slack_id"] is not None:
+                slack_templates.append({**template, "id": item["slack_id"], "content": item["slack_content"]})
+
             if item["push_id"] is not None:
                 push_template = {
                     "id": item["push_id"],
@@ -116,4 +129,4 @@ class EventManager:
                 }
                 push_templates.append({**template, **push_template})
 
-        return email_templates, sms_templates, push_templates, whatsapp_templates
+        return email_templates, sms_templates, push_templates, whatsapp_templates, slack_templates

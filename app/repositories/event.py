@@ -13,6 +13,7 @@ from app.constants.constants import Event
 from app.constants.email import Email
 from app.constants.sms import Sms
 from app.constants.whatsapp import Whatsapp
+from app.constants.slack import Slack
 from app.constants.push import Push
 
 class EventRepository:
@@ -123,6 +124,7 @@ class EventRepository:
             DatabaseTables.PUSH_NOTIFICATION.value,
             DatabaseTables.WHATSAPP_CONTENT.value,
         )
+        slack_table = DatabaseTables.SLACK_CONTENT.value
         event_columns = Event.COLUMNS
         sms_columns = Sms.CONTENT_COLUMNS
         email_columns = Email.CONTENT_COLUMNS
@@ -158,6 +160,11 @@ class EventRepository:
             for column in whatsapp_columns
             if column != event_id
         ]
+        columns += [
+            f"{slack_table}.{column} as slack_{column}"
+            for column in Slack.CONTENT_COLUMNS
+            if column != event_id
+        ]
         columns.append(f"event.id as {event_table}_id")
         columns = ", ".join(columns)
         join_condition = (
@@ -165,18 +172,18 @@ class EventRepository:
             f"LEFT JOIN {email_table} ON {event_table}.id={email_table}.event_id "
             f"LEFT JOIN {push_notification} ON {event_table}.id={push_notification}.event_id "
             f"LEFT JOIN {whatsapp_table} ON {event_table}.id={whatsapp_table}.event_id "
+            f"LEFT JOIN {slack_table} ON {event_table}.id={slack_table}.event_id "
             f"where {event_table}.is_deleted = False "
         )
-        if id:
-            join_condition += f" AND {event_table}.id = {id}"
-        else:
-            where = utils.query_filters(query_params)
-            join_condition += where
+        where, values = utils.query_filters(query_params, id)
+        join_condition += where
+        start = utils.whole_number(start, "start")
+        size = utils.whole_number(size, "size")
         query = (
             f"select {columns} from {join_condition} "
             f"order by {event_table}.id desc offset {start} limit {size}"
         )
-        all_templates = await ORMWrapper.raw_sql(query)
+        all_templates = await ORMWrapper.raw_sql(query, values)
         if not all_templates:
             raise NotFoundException("no templates found")
         return all_templates
