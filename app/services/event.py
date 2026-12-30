@@ -17,6 +17,7 @@ from app.manager.sms_manager import SmsManager, CreateSmsEvent
 from app.manager.push_notification_manager import PushManager, CreatePushEvent
 from app.manager.email_manager import CreateEmailEvent
 from app.manager.event_manager import EventManager
+from app.manager.slack_manager import SlackManager, CreateSlackEvent
 from app.manager.whatsapp_manager import WhatsappManager,CreateWhatsappEvent
 logger = logging.getLogger()
 
@@ -43,6 +44,7 @@ class Events:
         actions |= CreateEmailEvent.prepare_event_actions(data=data)
         actions |= CreateWhatsappEvent.prepare_event_actions(data=data)
         actions |= CreatePushEvent.prepare_event_actions(data=data)
+        actions |= CreateSlackEvent.prepare_event_actions(data=data)
         return actions
     
     @classmethod
@@ -85,6 +87,12 @@ class Events:
             event_data[NotificationChannels.WHATSAPP.value] = await CreateWhatsappEvent.get_data_for_event(
                 actions.get(NotificationChannels.WHATSAPP.value), user_email, event_id)
             event_actions[NotificationChannels.WHATSAPP.value] = Action.ON.value
+
+        if actions.get(NotificationChannels.SLACK.value) and isinstance(
+                actions.get(NotificationChannels.SLACK.value), dict):
+            event_data[NotificationChannels.SLACK.value] = await CreateSlackEvent.get_data_for_event(
+                actions.get(NotificationChannels.SLACK.value), user_email, event_id)
+            event_actions[NotificationChannels.SLACK.value] = Action.ON.value
             # not checking other event type (i.e, call)
         # in action because already they are restricted in getting action from payload.
         if not event_data:
@@ -222,6 +230,8 @@ class Events:
             await CreateSmsEvent.create_post_event_entry(sms=event_data.get('sms'), event_id=event_id)
         if event_data.get('push'):    
             await CreatePushEvent.create_post_event_entry(push=event_data.get('push'), event_id=event_id)
+        if event_data.get('slack'):
+            await CreateSlackEvent.create_post_event_entry(slack=event_data.get('slack'), event_id=event_id)
         if event_data.get('whatsapp'):
             await CreateWhatsappEvent.create_post_event_entry(whatsapp=event_data.get('whatsapp'), event_id=event_id)            
     
@@ -257,6 +267,8 @@ class Events:
         if channel_name and channel_name == NotificationChannels.WHATSAPP.value:
             data= await WhatsappManager.filter_whatsapp(event_id, query_params)
             return data
+        if channel_name and channel_name == NotificationChannels.SLACK.value:
+            return await SlackManager.filter_slack(event_id, query_params)
         return await EventManager.get_all_events(event_id=event_id)    
 
     @classmethod

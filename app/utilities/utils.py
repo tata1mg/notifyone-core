@@ -165,6 +165,7 @@ def get_default_actions() -> dict:
         NotificationChannels.SMS.value: Action.OFF.value,
         NotificationChannels.WHATSAPP.value: Action.OFF.value,
         NotificationChannels.PUSH.value: Action.OFF.value,
+        NotificationChannels.SLACK.value: Action.OFF.value,
     }
     return actions
 
@@ -178,7 +179,8 @@ def get_default_trigger_limits() -> dict:
         NotificationChannels.EMAIL.value: TriggerLimit.SINGLE.value,
         NotificationChannels.SMS.value: TriggerLimit.SINGLE.value,
         NotificationChannels.WHATSAPP.value: TriggerLimit.SINGLE.value,
-        NotificationChannels.PUSH.value: TriggerLimit.SINGLE.value
+        NotificationChannels.PUSH.value: TriggerLimit.SINGLE.value,
+        NotificationChannels.SLACK.value: TriggerLimit.SINGLE.value,
     }
     return trigger_limit
 

@@ -10,7 +10,8 @@ __all__ = [
     "AppsDBModel",
     "ProvidersDBModel",
     "ProvidersDefaultPriorityDBModel",
-    "ProvidersDynamicPriorityDBModel"
+    "ProvidersDynamicPriorityDBModel",
+    "SlackContentDBModel"
 ]
 
 from .event import EventDBModel
@@ -25,3 +26,5 @@ from .apps import AppsDBModel
 from .providers import ProvidersDBModel
 from .providers_default_priority import ProvidersDefaultPriorityDBModel
 from .providers_dynamic_priority import ProvidersDynamicPriorityDBModel
+
+from .slack_content import SlackContentDBModel

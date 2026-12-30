@@ -10,6 +10,21 @@ class ProvidersStatus(CustomEnum):
 
 class Providers(CustomEnum):
 
+    SLACK = {
+        "name": "Slack",
+        "code": "SLACK",
+        "logo": "https://raw.githubusercontent.com/tata1mg/notifyone-core/refs/heads/main/media/logo/slack.svg",
+        "channels": [
+            NotificationChannels.SLACK.value
+        ],
+        "configuration": {
+            "SLACK_BOT_TOKEN": ""
+        },
+        "optional": [],
+        # Never sent back to the dashboard.
+        "secret": ["SLACK_BOT_TOKEN"],
+    }
+
     SMTP = {
         "name": "SMTP",
         "code": "SMTP",

@@ -28,6 +28,12 @@ async def send_test_email(request: Request):
     return send_response(resp)
 
 
+@providers_blueprint.route("/slack/test", methods=["POST"], name="send_test_slack")
+async def send_test_slack(request: Request):
+    resp = await DashboardProvidersScreen.send_test_slack(json_body(request))
+    return send_response(resp)
+
+
 @providers_blueprint.route("/list", methods=["GET"], name="dashboard_providers")
 async def list_channels_and_respective_providers(request: Request):
     data = await DashboardProvidersScreen.get_channels_and_providers()
